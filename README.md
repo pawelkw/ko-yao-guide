@@ -1,0 +1,42 @@
+# Trip companion
+
+Offline-first PWA for north Phuket and the Ko Yao islands, in Polish and English. Preact, Vite, MapLibre and Protomaps. No backend.
+
+## Private itinerary
+
+Flights, stays, dates and transfers live in `private/trip.json`, the list of places in `private/places.json`. Git ignores both. Only the encrypted `public/trip.sealed.json` is published (AES-256-GCM, key from PBKDF2-SHA256 with 1,000,000 rounds). The passphrase is in `private/passphrase.txt`. Keep a backup of `private/`.
+
+After editing either file run `npm run seal`, then build and publish. Phones that are already unlocked pick up the change without asking again.
+To change the passphrase, edit the file, delete `public/trip.sealed.json` and seal again. Old copies stay readable with the old passphrase.
+
+## Shared plan
+
+Tiles and stars stay in the phone's storage. Plan, Sync phones shows them as a QR code or text and merges what the other phone sends; for each tile the later change wins. Codes hold day numbers, not dates, but they are not encrypted. Place names are ids: renaming one drops it from saved plans.
+
+## Commands
+
+| | |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run seal` | Encrypt the itinerary and places |
+| `npm run check` | Types and tide tests |
+| `npm run build` | Build to `dist/`, then fail if private details leaked |
+| `node scripts/e2e.mjs webkit out/` | Browser run (needs `npm run preview -- --port 4179`) |
+| `node scripts/sync.e2e.mjs out/` | Two-phone sync through a fake camera (same server) |
+
+Run the build locally before each push: only there can the leak check compare against the real itinerary.
+
+Add `?now=<ISO time>` to the address to preview another moment of the trip.
+
+## Publishing
+
+`.github/workflows/pages.yml` deploys `main` to GitHub Pages. In the repository settings set Pages, Source to "GitHub Actions".
+
+## Data
+
+- Map: Protomaps build of 25 December 2026, © OpenStreetMap contributors (ODbL)
+- Shops, ATMs, pharmacies: OpenStreetMap through Overpass, `scripts/pois.mjs`
+- Tides: harmonic fit to the Ko Taphao Noi gauge (UHSLC 148). Times only, not for navigation
+- Weather: Open-Meteo. Exchange rates: Frankfurter
+
+Commits carry the git author's name and email. In a public repository use GitHub's `noreply` address: `git config user.email <id>+<login>@users.noreply.github.com`.

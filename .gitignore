@@ -1,0 +1,6 @@
+node_modules
+dist
+# Plaintext itinerary, places and passphrase. Only the encrypted public/trip.sealed.json may be committed.
+private
+*.log
+.DS_Store

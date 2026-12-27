@@ -1,0 +1,28 @@
+{
+  "name": "trip-companion",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "seal": "node scripts/seal.mjs",
+    "check": "tsc --noEmit && node --test scripts/*.test.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/leakcheck.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@protomaps/basemaps": "^5.7.2",
+    "maplibre-gl": "^6.23.1",
+    "pmtiles": "^4.5.0",
+    "preact": "^11.3.0",
+    "qr": "^0.7.2"
+  },
+  "devDependencies": {
+    "@fontsource-variable/anuphan": "^6.0.0",
+    "@fontsource/mitr": "^6.0.0",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
