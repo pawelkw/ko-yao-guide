@@ -11,10 +11,9 @@ import { km, usePosition, useSteady } from '../lib/geo.ts'
 import { useStored } from '../lib/store.ts'
 import { isoDay, now } from '../lib/time.ts'
 import { daylightTides, toggleStar, useStars } from '../lib/plan.ts'
-import { Unlock } from './unlock.tsx'
 
 /** `saved` shows every starred place, whichever area it is in. */
-export function Explore({ area, trip, onTrip }: { area: AreaId | 'saved'; trip: Trip | null; onTrip: (t: Trip) => void }) {
+export function Explore({ area, trip }: { area: AreaId | 'saved'; trip: Trip }) {
   const { t, p, lang } = useLang()
   const [kind, setKind] = useState<Kind>('see')
   const [map, setMap] = useState(false)
@@ -29,7 +28,7 @@ export function Explore({ area, trip, onTrip }: { area: AreaId | 'saved'; trip: 
   const me = usePosition(gps)
   const far = me.state === 'ok' && km(me, AREAS.noi) > 60
   const here = useSteady(me.state === 'ok' && !far ? me : undefined)
-  const stayIn = (a: AreaId) => trip?.stays.find((s) => s.area === a)
+  const stayIn = (a: AreaId) => trip.stays.find((s) => s.area === a)
   const groups = useMemo(() => (starred ? (Object.keys(AREAS) as AreaId[]) : [area]).map((a) => {
     const from = here ?? stayIn(a)
     const list = PLACES.filter((x) => x.area === a && (starred ? shown.includes(x.name) : x.kind === kind))
@@ -42,7 +41,6 @@ export function Explore({ area, trip, onTrip }: { area: AreaId | 'saved'; trip: 
     requestAnimationFrame(() => document.getElementById(`p-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
   }
 
-  if (!trip) return <><h1 class="page-title">{t('Explore', 'Odkrywaj')}</h1><Unlock onTrip={onTrip} /></>
   return (
     <>
       <div class="title-row">

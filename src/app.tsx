@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { LangContext, pick, type Lang, type T } from './lib/i18n.ts'
 import { useStored } from './lib/store.ts'
+import { mustInstall, Setup } from './views/setup.tsx'
 import { lock, reopen, type Trip } from './lib/trip.ts'
 import { useOffline } from './lib/offline.ts'
 import { AREAS, type AreaId } from './data/places.ts'
@@ -26,6 +27,8 @@ export function App() {
   const [lang, setLang] = useStored<Lang>('lang', 'pl')
   const [[view = '', sub], setRoute] = useState(route)
   const [trip, setTrip] = useState<Trip | null>()
+  const [inBrowser, setInBrowser] = useStored('browser', false)
+  const [welcome, setWelcome] = useState(false)
   const off = useOffline()
   const t = (en: string, pl: string) => pick([en, pl], lang)
 
@@ -41,28 +44,33 @@ export function App() {
   const day = isoDay(now())
   const area = (sub && sub in AREAS ? sub : trip?.days.find((d) => d.date === day)?.area ?? 'noi') as AreaId
 
+  const step = mustInstall(inBrowser) ? 1 : !trip ? 2 : welcome ? 3 : 0
+
   return (
     <LangContext.Provider value={lang}>
-      <header class={`top ${current === 'today' ? 'over' : ''}`}>
+      <header class={`top ${current === 'today' && !step && trip ? 'over' : ''}`}>
         <div class="langs" role="group" aria-label={t('Language', 'Język')}>
           {(['pl', 'en'] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{l === 'pl' ? 'Polski' : 'English'}</button>)}
         </div>
         <a class="sos" href="#/sos" aria-current={current === 'sos' ? 'page' : undefined}>SOS</a>
       </header>
       {off.update && <button class="update" type="button" onClick={() => off.update?.postMessage('update')}>{t('A new version is ready. Tap to update.', 'Jest nowa wersja. Dotknij, aby zaktualizować.')}</button>}
-      <main class={`view-${current}`}>
+      <main class={step ? 'first-run' : `view-${current}`}>
         {trip === undefined ? null
-          : current === 'plan' ? <Plan trip={trip} onTrip={setTrip} focus={sub} />
-          : current === 'explore' ? <Explore key={sub === 'saved' ? sub : area} area={sub === 'saved' ? sub : area} trip={trip} onTrip={setTrip} />
+          // Emergency numbers never wait for the setup.
+          : step && current === 'sos' ? <><a class="back" href="#/"><Icon name="back" size={20} />{t('Back', 'Wróć')}</a><Sos /></>
+          : step || !trip ? <Setup step={(step || 2) as 1 | 2 | 3} trip={trip} onTrip={(x) => { setTrip(x); setWelcome(true) }} onBrowser={() => setInBrowser(true)} onDone={() => setWelcome(false)} />
+          : current === 'plan' ? <Plan trip={trip} focus={sub} />
+          : current === 'explore' ? <Explore key={sub === 'saved' ? sub : area} area={sub === 'saved' ? sub : area} trip={trip} />
           : current === 'nearby' ? <Nearby kind={sub && sub in KINDS ? sub : 'seven'} trip={trip} />
           : current === 'guide' ? <Guide page={sub} onLock={() => { void lock(); setTrip(null) }} />
           : current === 'sos' ? <Sos />
-          : <Today trip={trip} onTrip={setTrip} />}
-        {current === 'today' && !off.ready && off.progress > 0 && <p class="quiet pad" role="status">{t('Saving for offline use:', 'Zapisywanie do użytku offline:')} {Math.round(off.progress * 100)}%</p>}
+          : <Today trip={trip} />}
+        {!step && current === 'today' && !off.ready && off.progress > 0 && <p class="quiet pad" role="status">{t('Saving for offline use:', 'Zapisywanie do użytku offline:')} {Math.round(off.progress * 100)}%</p>}
       </main>
-      <nav class="tabs" aria-label={t('Main', 'Główne')}>
+      {!step && trip && <nav class="tabs" aria-label={t('Main', 'Główne')}>
         {TABS.map((x) => <a key={x.id} href={`#/${x.id}`} aria-current={current === x.id ? 'page' : undefined}><Icon name={x.icon} /><span>{pick(x.name, lang)}</span></a>)}
-      </nav>
+      </nav>}
     </LangContext.Provider>
   )
 }

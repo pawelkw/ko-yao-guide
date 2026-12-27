@@ -19,6 +19,11 @@ const paths = {
   map: <path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6ZM9 4v14M15 6v14" />,
   list: <path d="M8 6h13M8 12h13M8 18h13M3.500 6h.01M3.500 12h.01M3.500 18h.01" />,
   star: <path d="m12 3 2.700 5.800 6.300.7-4.700 4.200 1.300 6.300L12 16.800 6.400 20l1.300-6.300L3 9.500l6.300-.7L12 3Z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h10" />,
+  down: <path d="m5 9 7 7 7-7" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500" />,
+  dots: <path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.500" />,
+  addbox: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.500v7M8.500 12h7" /></>,
   lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
 }
 export type IconName = keyof typeof paths

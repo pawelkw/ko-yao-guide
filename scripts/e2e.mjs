@@ -11,6 +11,7 @@ const D = trip.days.map((d) => d.date)
 const ios = engine === 'webkit'
 const b = await (ios ? webkit : chromium).launch()
 const ctx = await b.newContext({ ...devices[ios ? 'iPhone 14' : 'Pixel 7'], locale: ios ? 'pl-PL' : 'en-GB', colorScheme: ios ? 'light' : 'dark', permissions: ['geolocation'], geolocation: { latitude: 8.1295, longitude: 98.6226 } })
+await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })) // As if opened from the home screen.
 const p = await ctx.newPage()
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
@@ -22,12 +23,16 @@ const go = async (h) => { await p.evaluate((x) => { location.hash = x }, h); awa
 await p.goto(URL0)
 await p.waitForSelector('#phrase')
 await shot('locked')
-await go('/explore/noi'); ok(await p.locator('#phrase').count() === 1 && await p.locator('.place').count() === 0, 'places stay hidden until unlocked'); await go('/today')
+await go('/explore/noi'); ok(await p.locator('#phrase').count() === 1 && await p.locator('.place, .tabs').count() === 0, 'nothing but the passphrase until unlocked')
+await go('/sos'); ok(await p.locator('a[href^="tel:"]').count() > 2, 'emergency numbers work before unlocking'); await p.locator('.back').click(); await p.waitForSelector('#phrase'); await go('/today')
 ok(await p.locator('html').getAttribute('lang') === 'pl', 'starts in Polish')
 await p.fill('#phrase', 'wrong words here'); await p.press('#phrase', 'Enter')
 await p.waitForSelector('#phrase[aria-invalid=true]'); ok(true, 'wrong passphrase refused')
 await p.fill('#phrase', ` ${pass.replace(/-/g, ' ').toUpperCase()} `); await p.press('#phrase', 'Enter')
 await p.waitForSelector('#phrase', { state: 'detached', timeout: 30000 }); ok(true, 'passphrase accepted with spaces and capitals')
+await shot('ready')
+if (!ios) { await p.waitForSelector('.setup .btn.main', { timeout: 60000 }); ok(/^Gotowe/.test(await p.locator('h1').innerText()), 'waits until everything is saved offline') }
+await p.locator('.setup .btn.big').click(); await p.waitForSelector('.scene'); ok(await p.locator('.tabs a').count() === 5, 'first run ends in the app')
 await shot('today-before', true)
 
 if (!ios) { // Playwright's WebKit build has no service worker support in this mode.

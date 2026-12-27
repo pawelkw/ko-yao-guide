@@ -1,12 +1,8 @@
 import { useState } from 'preact/hooks'
 import { useLang } from '../lib/i18n.ts'
 import { unlock, type Trip } from '../lib/trip.ts'
-import { Band } from '../ui/bits.tsx'
 
-export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-
-export function Unlock({ onTrip, onLater }: { onTrip: (t: Trip) => void; onLater?: () => void }) {
+export function Unlock({ onTrip }: { onTrip: (t: Trip) => void }) {
   const { t } = useLang()
   const [state, set] = useState<'idle' | 'busy' | 'wrong' | 'failed'>('idle')
   const submit = async (e: SubmitEvent) => {
@@ -21,9 +17,9 @@ export function Unlock({ onTrip, onLater }: { onTrip: (t: Trip) => void; onLater
     } catch { set('failed') }
   }
   return (
-    <Band title={t('Unlock your trip', 'Odblokuj swoją podróż')}>
-      <p>{t('Flights, stays, transfers and the list of places are encrypted. Type the passphrase you were given. You only do this once on each phone.', 'Loty, noclegi, przejazdy i lista miejsc są zaszyfrowane. Wpisz otrzymane hasło. Robisz to tylko raz na każdym telefonie.')}</p>
-      {isIos() && !installed() && <p class="notice">{t('On iPhone, add the app to the Home Screen first and unlock it there. Safari and the installed app do not share data.', 'Na iPhonie najpierw dodaj aplikację do ekranu początkowego i odblokuj ją tam. Safari i zainstalowana aplikacja nie dzielą danych.')}</p>}
+    <>
+      <h1>{t('Type the passphrase', 'Wpisz hasło')}</h1>
+      <p>{t('The itinerary and the list of places are encrypted. Type the passphrase you were given, with a space or hyphen between the words. You only do this once.', 'Plan podróży i lista miejsc są zaszyfrowane. Wpisz otrzymane hasło, oddzielając słowa spacją lub myślnikiem. Robisz to tylko raz.')}</p>
       <form class="unlock" onSubmit={submit}>
         <label for="phrase">{t('Passphrase', 'Hasło')}</label>
         <input id="phrase" name="phrase" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck={false} enterkeyhint="go" aria-invalid={state === 'wrong'} aria-describedby="phrase-msg" />
@@ -33,10 +29,9 @@ export function Unlock({ onTrip, onLater }: { onTrip: (t: Trip) => void; onLater
           {state === 'failed' && t('The itinerary could not be loaded. Connect to the internet and try again.', 'Nie udało się wczytać planu. Połącz się z internetem i spróbuj ponownie.')}
         </p>
         <div class="actions">
-          <button class="btn main" type="submit" disabled={state === 'busy'}>{t('Unlock', 'Odblokuj')}</button>
-          {onLater && <button class="btn" type="button" onClick={onLater}>{t('Not now', 'Nie teraz')}</button>}
+          <button class="btn main big" type="submit" disabled={state === 'busy'}>{t('Unlock', 'Odblokuj')}</button>
         </div>
       </form>
-    </Band>
+    </>
   )
 }

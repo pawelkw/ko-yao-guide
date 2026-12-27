@@ -13,11 +13,12 @@ const errors = []
 
 async function phone(browser, device, permissions = []) {
   const ctx = await browser.newContext({ ...devices[device], permissions })
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })) // As if opened from the home screen.
   const p = await ctx.newPage()
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await p.goto(`${URL0}#/plan`)
-  await p.fill('#phrase', pass); await p.press('#phrase', 'Enter')
+  await p.fill('#phrase', pass); await p.press('#phrase', 'Enter'); await p.locator('.setup .btn.big').click({ timeout: 30000 })
   await p.waitForSelector('.route', { timeout: 30000 })
   return p
 }
@@ -90,8 +91,8 @@ await b.fill('#code', again); await b.locator('.paste button').click(); await b.
 await go(b, '/plan'); ok(await b.locator(`#d-${D[9]} .tile`).count() === n - 1, 'removal reaches the other phone')
 await b.reload(); await b.waitForSelector('.route'); ok(await state(a) === await state(b), 'still identical after reload')
 
-const ctx = await ch.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript((NAME) => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); localStorage.setItem('plan', JSON.stringify({ [JSON.parse('"DAY"')]: [NAME] }).replace('DAY', new URLSearchParams(location.search).get('d'))); localStorage.setItem('saved', JSON.stringify([NAME])) }, JSON.parse(readFileSync('private/places.json', 'utf8')).find((x) => x.area === 'yai').name)
-const c = await ctx.newPage(); await c.goto(`${URL0}?d=${D[8]}#/plan`); await c.fill('#phrase', pass); await c.press('#phrase', 'Enter'); await c.waitForSelector('.route', { timeout: 30000 })
+const ctx = await ch.newContext({ ...devices['Pixel 7'] }); await ctx.addInitScript((NAME) => { Object.defineProperty(navigator, 'standalone', { value: true }); navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); localStorage.setItem('plan', JSON.stringify({ [JSON.parse('"DAY"')]: [NAME] }).replace('DAY', new URLSearchParams(location.search).get('d'))); localStorage.setItem('saved', JSON.stringify([NAME])) }, JSON.parse(readFileSync('private/places.json', 'utf8')).find((x) => x.area === 'yai').name)
+const c = await ctx.newPage(); await c.goto(`${URL0}?d=${D[8]}#/plan`); await c.fill('#phrase', pass); await c.press('#phrase', 'Enter'); await c.locator('.setup .btn.big').click({ timeout: 30000 }); await c.waitForSelector('.route', { timeout: 30000 })
 ok(await c.locator(`#d-${D[8]} .tile`).count() === 1, 'plan made before this version is kept')
 await go(c, '/plan/sync'); await c.locator('.actions .main').click(); await c.waitForSelector('[role=alert]'); ok(true, 'refused camera is explained')
 ok(errors.length === 0, 'no page errors ' + errors.slice(0, 3).join(' | '))

@@ -126,6 +126,31 @@ select { min-height: 44px; padding: 0 10px; border: 1.5px solid var(--rule); bor
 .unlock p[role='status']:not(:empty) { margin-top: 8px; font-weight: 600; }
 .notice { padding: 12px 14px; border-radius: 8px; background: var(--sun-wash); }
 
+/* First run */
+main.first-run { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.setup { padding: 8px 20px 0; }
+.setup h1 { margin: 22px 0 8px; font-size: 32px; }
+.setup .step { font-weight: 600; }
+.sash { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.sash i { height: 6px; border-radius: 3px; background: var(--rule); }
+.sash .on:nth-child(1) { background: #d6246e; }
+.sash .on:nth-child(2) { background: #ffb71b; }
+.sash .on:nth-child(3) { background: #0b9a90; }
+.btn.big { width: 100%; min-height: 54px; border-radius: 27px; font-size: 18px; }
+.setup .actions + p { margin-top: 14px; }
+.howto { margin: 18px 0; counter-reset: n; }
+.howto li { position: relative; min-height: 34px; padding: 0 0 18px 48px; counter-increment: n; }
+.howto li::before { content: counter(n); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--ground); font: 500 17px var(--head); }
+.howto p { padding-top: 3px; line-height: 1.75; }
+.howto small { color: var(--soft); font-size: 15px; }
+.key { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--sheet); font-weight: 600; line-height: 1.5; vertical-align: middle; }
+.key svg { flex: none; }
+.aside { margin: 14px 0; padding: 14px 16px; border-radius: 10px; background: var(--sheet); }
+.aside p + p { margin-top: 8px; }
+.aside .btn { margin-top: 12px; }
+.saving { display: flex; align-items: center; gap: 12px; margin: 16px 0; font: 500 18px var(--head); }
+.saving progress { flex: 1; height: 10px; accent-color: var(--jade); }
+
 /* Plan: one line from door to door, coloured by island */
 .route { position: relative; }
 .route > li { --here: var(--soft); position: relative; padding: 18px 20px 22px 44px; background: var(--sheet); border-top: 1px solid var(--rule); }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { device, installed } from './install.ts'
 
 type State = { ready: boolean; progress: number; update?: ServiceWorker; failed?: boolean }
 let state: State = { ready: false, progress: 0 }
@@ -8,6 +9,8 @@ const put = (patch: Partial<State>) => { state = { ...state, ...patch }; listene
 export async function startOffline() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const hadController = !!navigator.serviceWorker.controller
+  // The app installed on an iPhone keeps its own copy, so a download in Safari would be wasted.
+  if (device === 'ios' && !installed() && !hadController) return
   if (hadController) put({ ready: true, progress: 1 })
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
     if (data.type === 'progress' && !hadController) put({ progress: data.value })

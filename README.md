@@ -9,6 +9,10 @@ Flights, stays, dates and transfers live in `private/trip.json`, the list of pla
 After editing either file run `npm run seal`, then build and publish. Phones that are already unlocked pick up the change without asking again.
 To change the passphrase, edit the file, delete `public/trip.sealed.json` and seal again. Old copies stay readable with the old passphrase.
 
+## First run
+
+Phones have to install the app: a browser tab shows only the installation steps and SOS. Then come the passphrase and the offline download. A computer shows a QR code and may continue in the browser.
+
 ## Shared plan
 
 Tiles and stars stay in the phone's storage. Plan, Sync phones shows them as a QR code or text and merges what the other phone sends; for each tile the later change wins. Codes hold day numbers, not dates, but they are not encrypted. Place names are ids: renaming one drops it from saved plans.
@@ -22,6 +26,7 @@ Tiles and stars stay in the phone's storage. Plan, Sync phones shows them as a Q
 | `npm run check` | Types and tide tests |
 | `npm run build` | Build to `dist/`, then fail if private details leaked |
 | `node scripts/e2e.mjs webkit out/` | Browser run (needs `npm run preview -- --port 4179`) |
+| `node scripts/setup.e2e.mjs out/` | First visit: installation steps on each kind of device (same server) |
 | `node scripts/sync.e2e.mjs out/` | Two-phone sync through a fake camera (same server) |
 
 Run the build locally before each push: only there can the leak check compare against the real itinerary.

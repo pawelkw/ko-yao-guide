@@ -1,4 +1,3 @@
-import { useState } from 'preact/hooks'
 import { useLang } from '../lib/i18n.ts'
 import type { Trip } from '../lib/trip.ts'
 import { AREAS, type AreaId } from '../data/places.ts'
@@ -8,7 +7,6 @@ import { Band } from '../ui/bits.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { areasOn, DayTiles } from '../ui/tiles.tsx'
 import { StayActions } from '../ui/stay-actions.tsx'
-import { Unlock } from './unlock.tsx'
 import { clock, daysBetween, isoDay, longDay, now, plural, shortDay, TH, weekday, addDays, dayStart } from '../lib/time.ts'
 import { sun } from '../lib/sun.ts'
 import { useWeather } from '../lib/online.ts'
@@ -18,27 +16,26 @@ const sky = (code: number): [string, string] =>
   code === 0 ? ['Clear', 'Bezchmurnie'] : code <= 2 ? ['Partly cloudy', 'Częściowe zachmurzenie'] : code === 3 ? ['Cloudy', 'Pochmurno']
   : code <= 48 ? ['Fog', 'Mgła'] : code <= 57 ? ['Drizzle', 'Mżawka'] : code <= 67 || (code >= 80 && code <= 82) ? ['Rain', 'Deszcz'] : code >= 95 ? ['Thunderstorms', 'Burze'] : ['Mixed', 'Zmiennie']
 
-export function Today({ trip, onTrip }: { trip: Trip | null; onTrip: (t: Trip) => void }) {
+export function Today({ trip }: { trip: Trip }) {
   useTick(60_000)
   const { t, p, lang } = useLang()
   const at = now()
   const day = isoDay(at)
   const [chosen, setChosen] = useStored<AreaId>('area', 'noi')
-  const [dismissed, setDismissed] = useState(false)
   const weather = useWeather()
 
-  const today = trip?.days.find((d) => d.date === day)
-  const stay = trip?.stays.find((s) => day >= s.from && day < s.to)
+  const today = trip.days.find((d) => d.date === day)
+  const stay = trip.stays.find((s) => day >= s.from && day < s.to)
   const area = today?.area ?? chosen
   const place = AREAS[area]
-  const before = trip && at < Date.parse(trip.start)
-  const after = trip && at > Date.parse(trip.end)
+  const before = at < Date.parse(trip.start)
+  const after = at > Date.parse(trip.end)
   const sunTimes = sun(dayStart(day), place.lat, place.lon)
 
-  const flight = trip?.flights.find((f) => Date.parse(f.arr) > at)
-  const transfer = trip?.transfers.find((x) => x.date === day)
+  const flight = trip.flights.find((f) => Date.parse(f.arr) > at)
+  const transfer = trip.transfers.find((x) => x.date === day)
   const flightSoon = flight && Date.parse(flight.dep) - at < 24 * 3_600_000
-  const cardOpens = trip ? Date.parse(trip.arrival) - 72 * 3_600_000 : 0
+  const cardOpens = Date.parse(trip.arrival) - 72 * 3_600_000
   const done = load<Record<string, boolean>>('checks', {})
   const all = CHECKLIST.flatMap((g) => g.list)
   const left = all.filter((c) => !done[c.id]).length
@@ -56,8 +53,6 @@ export function Today({ trip, onTrip }: { trip: Trip | null; onTrip: (t: Trip) =
         <h1>{title}</h1>
         <p>{title !== place.name && <>{today?.area ? place.name : t(`Tide at ${place.name}`, `Pływy przy ${place.name}`)}. </>}{t('Sunrise', 'Wschód')} {clock(sunTimes.rise)}, {t('sunset', 'zachód')} {clock(sunTimes.set)}.</p>
       </TideScene>
-
-      {!trip && !dismissed && <Unlock onTrip={onTrip} onLater={() => setDismissed(true)} />}
 
       {before && at < Date.parse(trip.arrival) && !done.tdac && (
         <Band title={t('Arrival card', 'Karta wjazdowa')}>

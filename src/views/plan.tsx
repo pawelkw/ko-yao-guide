@@ -9,19 +9,17 @@ import { StayActions } from '../ui/stay-actions.tsx'
 import { DayTiles } from '../ui/tiles.tsx'
 import { Times } from './today.tsx'
 import { Sync } from './sync.tsx'
-import { Unlock } from './unlock.tsx'
 
-export function Plan({ trip, onTrip, focus }: { trip: Trip | null; onTrip: (t: Trip) => void; focus?: string }) {
+export function Plan({ trip, focus }: { trip: Trip; focus?: string }) {
   const { t, p, lang } = useLang()
   const day = isoDay(now())
-  const tides = useMemo(() => Object.fromEntries((trip?.days ?? []).map((d) => [d.date, extremes(dayStart(d.date) + 5.5 * 3_600_000, dayStart(d.date) + 19 * 3_600_000)])), [trip])
+  const tides = useMemo(() => Object.fromEntries(trip.days.map((d) => [d.date, extremes(dayStart(d.date) + 5.5 * 3_600_000, dayStart(d.date) + 19 * 3_600_000)])), [trip])
   useEffect(() => {
     const target = document.getElementById(focus ?? `d-${day}`)
     if (target instanceof HTMLDetailsElement) target.open = true
     target?.scrollIntoView({ block: 'start' })
   }, [trip, focus])
 
-  if (!trip) return <><h1 class="page-title">{t('Plan', 'Plan')}</h1><Unlock onTrip={onTrip} /></>
   if (focus === 'sync') return <Sync trip={trip} />
   return (
     <>
