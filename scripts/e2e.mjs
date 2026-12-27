@@ -14,6 +14,7 @@ const ctx = await b.newContext({ ...devices[ios ? 'iPhone 14' : 'Pixel 7'], loca
 await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })) // As if opened from the home screen.
 const p = await ctx.newPage()
 const errors = []
+const missing = new Set()
 p.on('pageerror', (e) => errors.push(e.message))
 p.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1 }
@@ -38,6 +39,7 @@ await shot('today-before', true)
 if (!ios) { // Playwright's WebKit build has no service worker support in this mode.
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60000 })
   await ctx.setOffline(true)
+  p.on('requestfailed', (r) => { if (r.url().startsWith(URL0)) missing.add(r.url()) })
 }
 const visit = async (now, name, full) => { await p.goto(`${URL0}?now=${encodeURIComponent(now)}#/today`); await p.waitForSelector('.scene'); await p.waitForTimeout(300); await shot(name, full) }
 await visit(D[2] + 'T07:30:00+07:00', 'today-boat', true)
@@ -110,5 +112,6 @@ for (const w of [320, 390]) {
 await shot('narrow')
 await p.reload(); await p.waitForTimeout(500); ok(await p.locator('#phrase').count() === 0, 'stays unlocked after reload')
 const stored = await p.evaluate(() => JSON.stringify(localStorage)); ok(![trip.flights[0].no, ...trip.stays.map((x) => x.name)].some((x) => stored.includes(x)), 'no itinerary text in local storage')
+ok(missing.size === 0, 'every file of the app is available offline ' + [...missing].slice(0, 4).join(' | '))
 const real = errors.filter((e) => !(!ios && /ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e))); ok(real.length === 0, 'no page errors ' + [...new Set(real)].slice(0, 4).join(' | '))
 await b.close()

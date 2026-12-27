@@ -33,10 +33,14 @@ for (const l of [0, 1]) { await i.locator('.langs button').nth(l).click(); ok(aw
 const a = await visit(ch, { ...devices['Pixel 7'], colorScheme: 'dark' }, '#/plan')
 ok(await closed(a) && await a.locator('.howto li').count() === 3, 'Android: menu steps when Chrome offers no prompt')
 await a.screenshot({ path: `${out}/setup-android-menu.png`, fullPage: true })
-await a.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true }; dispatchEvent(e) })
+await a.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = true; return { outcome: 'accepted' } }; dispatchEvent(e) })
 await a.waitForSelector('.btn.big'); await a.screenshot({ path: `${out}/setup-android.png` }); await a.locator('.btn.big').click()
-ok(await a.evaluate(() => window.asked), 'Android: the button opens the system prompt')
-await a.evaluate(() => dispatchEvent(new Event('appinstalled'))); await a.waitForFunction(() => /^Zainstalowane/.test(document.querySelector('h1').textContent)); ok(await closed(a), 'Android: then sends the person to the icon')
+ok(await a.evaluate(() => window.asked) && await a.locator('.howto').count() === 0, 'Android: the button opens the system prompt, no menu steps behind it')
+await a.evaluate(() => dispatchEvent(new Event('appinstalled'))); await a.waitForFunction(() => /^Aplikacja się instaluje/.test(document.querySelector('h1').textContent)); ok(await closed(a), 'Android: then sends the person to the icon')
+
+const n = await visit(ch, { ...devices['Pixel 7'] })
+await n.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => ({ outcome: 'dismissed' }); dispatchEvent(e) })
+await n.locator('.btn.big').click(); await n.waitForSelector('.howto'); ok(true, 'Android: menu steps after declining the prompt')
 
 const f = await visit(ch, { ...devices['Pixel 7'], userAgent: devices['Pixel 7'].userAgent + ' [FB_IAB/Orca-Android;FBAV/500]' })
 ok(await f.locator('.howto').count() === 0 && await f.locator('.aside .btn').count() === 1, 'chat app browser: asks to open Chrome')

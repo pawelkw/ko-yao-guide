@@ -17,7 +17,8 @@ function offlineManifest(): Plugin {
         .sort()
         .map((f) => {
           const body = readFileSync(join('dist', f))
-          const url = f.split('/').map(encodeURIComponent).join('/')
+          // Must match how browsers write the URL, where "@" stays as it is: the map asks for light@2x.png.
+          const url = encodeURI(f)
           return [url, createHash('sha256').update(body).digest('hex').slice(0, 12), body.length]
         })
       const sw = readFileSync('dist/sw.js', 'utf8')

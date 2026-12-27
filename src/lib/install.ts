@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 
-type InstallEvent = Event & { prompt: () => Promise<unknown> }
+type InstallEvent = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> }
 type State = { ask?: () => Promise<unknown>; done: boolean }
 
 export const installed = () => ['standalone', 'fullscreen', 'minimal-ui'].some((m) => matchMedia(`(display-mode: ${m})`).matches) || (navigator as { standalone?: boolean }).standalone === true
@@ -16,8 +16,18 @@ const heard = new Set<(s: State) => void>()
 const put = (s: State) => { state = s; heard.forEach((f) => f(s)) }
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
-  // An event can be used for one prompt only. If the person declines, the browser sends a new one.
-  put({ done: false, ask: () => { put({ done: false }); return (e as InstallEvent).prompt() } })
+  let asked = false
+  const mine: State = {
+    done: false,
+    ask: async () => {
+      // An event can be used for one prompt only.
+      if (asked) return
+      asked = true
+      const accepted = await (e as InstallEvent).prompt().then((x) => x.outcome === 'accepted', () => false)
+      if (!accepted && state === mine) put({ done: false })
+    },
+  }
+  put(mine)
 })
 window.addEventListener('appinstalled', () => put({ done: true }))
 

@@ -34,8 +34,10 @@ function Install({ trip, onBrowser }: { trip: Trip | null; onBrowser: () => void
   if (device === 'computer') return <Computer onBrowser={onBrowser} ask={ask} />
   if (done) return (
     <>
-      <h1>{t('Installed', 'Zainstalowane')}</h1>
-      <p>{t('Close the browser and open Ko Yao from the home screen. You will type the passphrase there.', 'Zamknij przeglądarkę i otwórz Ko Yao z ekranu głównego. Tam wpiszesz hasło.')}</p>
+      {/* Chrome reports the installation when it starts, up to a minute or two before the icon exists. */}
+      <h1>{t('The app is being installed', 'Aplikacja się instaluje')}</h1>
+      <p>{t('This can take a minute or two. If the phone asks, tap', 'To może potrwać minutę lub dwie. Jeśli telefon zapyta, dotknij')} <Key>{t('Add to home screen', 'Dodaj do ekranu głównego')}</Key>.</p>
+      <p>{t('When the icon appears, open Ko Yao from the home screen. You will type the passphrase there.', 'Gdy pojawi się ikona, otwórz Ko Yao z ekranu głównego. Tam wpiszesz hasło.')}</p>
     </>
   )
   return (
@@ -62,7 +64,7 @@ function Install({ trip, onBrowser }: { trip: Trip | null; onBrowser: () => void
         <>
           <ol class="howto">
             <li><p>{t('Open the Chrome menu', 'Otwórz menu Chrome')} <Key><Icon name="dots" size={20} /></Key> {t('next to the address.', 'obok adresu strony.')}</p></li>
-            <li><p>{t('Choose', 'Wybierz')} <Key>{t('Install and create shortcut', 'Zainstaluj i utwórz skrót')}</Key>, {t('then', 'a potem')} <Key>{t('Install', 'Zainstaluj')}</Key>.</p></li>
+            <li><p>{t('Choose', 'Wybierz')} <Key>{t('Add to Home screen', 'Dodaj do ekranu głównego')}</Key> {t('or', 'lub')} <Key>{t('Install and create shortcut', 'Zainstaluj i utwórz skrót')}</Key>, {t('then', 'a potem')} <Key>{t('Install', 'Zainstaluj')}</Key>.</p></li>
             <li><p>{t('Open', 'Otwórz')} <b>Ko Yao</b> {t('from the home screen. You will type the passphrase there.', 'z ekranu głównego. Tam wpiszesz hasło.')}</p></li>
           </ol>
           <Stuck name="Chrome" />
