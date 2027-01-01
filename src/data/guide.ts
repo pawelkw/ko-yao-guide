@@ -100,38 +100,6 @@ export const NUMBERS: [string, string, string][] = [
   ['20', 'yee sip', 'jii sip'], ['50', 'ha sip', 'haa sip'], ['100', 'nueng roi', 'nyng rooj'], ['1000', 'nueng phan', 'nyng phan'],
 ]
 
-export type Dish = { name: string; th: string; heat: 0 | 1 | 2 | 3; text: T }
-const d = (name: string, th: string, heat: Dish['heat'], en: string, pl: string): Dish => ({ name, th, heat, text: [en, pl] })
-export const DISHES: { title: T; list: Dish[] }[] = [
-  { title: ['Southern specialities', 'Specjały południa'], list: [
-    d('Kaeng som', 'แกงส้ม', 3, 'Sour orange fish curry without coconut milk. The most southern dish of all, and fierce.', 'Kwaśne pomarańczowe curry z rybą, bez mleka kokosowego. Najbardziej południowe danie, naprawdę ostre.'),
-    d('Khua kling', 'คั่วกลิ้ง', 3, 'Dry-fried minced meat with curry paste and lime leaves.', 'Mielone mięso smażone na sucho z pastą curry i liśćmi limonki.'),
-    d('Massaman', 'แกงมัสมั่น', 1, 'Mild, nutty curry with potato and beef or chicken. Contains peanuts.', 'Łagodne orzechowe curry z ziemniakami i wołowiną lub kurczakiem. Zawiera orzeszki ziemne.'),
-    d('Khao mok gai', 'ข้าวหมกไก่', 0, 'Thai Muslim biryani: yellow rice, chicken and a green mint sauce.', 'Tajskie biryani: żółty ryż, kurczak i zielony sos miętowy.'),
-    d('Khao yam', 'ข้าวยำ', 1, 'Rice salad with herbs, coconut and fermented fish dressing. A popular breakfast.', 'Sałatka ryżowa z ziołami, kokosem i sosem rybnym. Popularne śniadanie.'),
-    d('Kanom jeen', 'ขนมจีน', 2, 'Cool rice noodles with ladled curry and a plate of raw herbs.', 'Chłodny makaron ryżowy polany curry, z talerzem świeżych ziół.'),
-    d('Pla thot khamin', 'ปลาทอดขมิ้น', 0, 'Whole fish fried with turmeric and garlic.', 'Cała ryba smażona z kurkumą i czosnkiem.'),
-  ] },
-  { title: ['Safe first orders', 'Bezpieczne na początek'], list: [
-    d('Khao phat', 'ข้าวผัด', 0, 'Fried rice with egg and your choice of meat or seafood.', 'Smażony ryż z jajkiem i wybranym mięsem lub owocami morza.'),
-    d('Pad thai', 'ผัดไทย', 0, 'Rice noodles, egg, tofu and prawns. Contains peanuts.', 'Makaron ryżowy, jajko, tofu i krewetki. Zawiera orzeszki ziemne.'),
-    d('Pad see ew', 'ผัดซีอิ๊ว', 0, 'Wide noodles with soy sauce and greens.', 'Szeroki makaron z sosem sojowym i zielonymi warzywami.'),
-    d('Pad kra pao', 'ผัดกะเพรา', 2, 'Minced meat with holy basil. Ask for a fried egg on top.', 'Mielone mięso z tajską bazylią. Poproście o jajko sadzone.'),
-    d('Tom kha gai', 'ต้มข่าไก่', 1, 'Creamy coconut soup with chicken and galangal.', 'Kremowa zupa kokosowa z kurczakiem i galangalem.'),
-    d('Tom yum', 'ต้มยำ', 2, 'Hot and sour soup, usually with prawns.', 'Ostro-kwaśna zupa, zwykle z krewetkami.'),
-    d('Som tam', 'ส้มตำ', 3, 'Pounded green papaya salad. Say “mai phet” unless you like heat. Contains peanuts.', 'Sałatka z zielonej papai. Mówcie „maj phet”, jeśli nie lubicie ostrego. Zawiera orzeszki ziemne.'),
-    d('Pak bung', 'ผัดผักบุ้ง', 1, 'Morning glory greens with garlic. Goes with everything.', 'Szpinak wodny z czosnkiem. Pasuje do wszystkiego.'),
-  ] },
-  { title: ['Sweet things and drinks', 'Słodkości i napoje'], list: [
-    d('Roti kluai', 'โรตีกล้วย', 0, 'Crisp pancake with banana and condensed milk. The islands’ favourite dessert.', 'Chrupiący placek z bananem i mlekiem skondensowanym. Ulubiony deser wysp.'),
-    d('Khao niao mamuang', 'ข้าวเหนียวมะม่วง', 0, 'Mango with sticky rice and coconut cream.', 'Mango z kleistym ryżem i kremem kokosowym.'),
-    d('O-aew', 'โอ้เอ๋ว', 0, 'Phuket shaved ice with clear jelly, beans and syrup.', 'Deser z Phuket: kruszony lód z galaretką, fasolą i syropem.'),
-    d('I-tim kathi', 'ไอติมกะทิ', 0, 'Coconut ice cream, often served in a coconut shell. Contains peanuts if you take the topping.', 'Lody kokosowe, często w skorupie kokosa. Posypka zawiera orzeszki ziemne.'),
-    d('Cha yen', 'ชาเย็น', 0, 'Orange iced tea with milk. Very sweet.', 'Pomarańczowa mrożona herbata z mlekiem. Bardzo słodka.'),
-    d('Ma phrao', 'มะพร้าว', 0, 'Fresh coconut to drink.', 'Świeży kokos do picia.'),
-  ] },
-]
-
 /** Cards avoid gendered pronouns so anyone can show them. */
 export const DIET_CARDS: { title: T; th: string }[] = [
   { title: ['Peanut allergy', 'Alergia na orzeszki ziemne'], th: 'แพ้ถั่วลิสงอย่างรุนแรง กินไม่ได้เลย กรุณาอย่าใส่ถั่วลิสงหรือน้ำมันถั่วลิสง' },

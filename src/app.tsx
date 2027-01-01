@@ -4,6 +4,7 @@ import { useStored } from './lib/store.ts'
 import { mustInstall, Setup } from './views/setup.tsx'
 import { lock, reopen, type Trip } from './lib/trip.ts'
 import { useOffline } from './lib/offline.ts'
+import { savePack } from './lib/pack.ts'
 import { AREAS, type AreaId } from './data/places.ts'
 import { Icon, type IconName } from './ui/icons.tsx'
 import { Today } from './views/today.tsx'
@@ -25,7 +26,7 @@ const route = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIC
 
 export function App() {
   const [lang, setLang] = useStored<Lang>('lang', 'pl')
-  const [[view = '', sub], setRoute] = useState(route)
+  const [[view = '', sub, part], setRoute] = useState(route)
   const [trip, setTrip] = useState<Trip | null>()
   const [inBrowser, setInBrowser] = useStored('browser', false)
   const [welcome, setWelcome] = useState(false)
@@ -39,6 +40,13 @@ export function App() {
     return () => removeEventListener('hashchange', go)
   }, [])
   useEffect(() => { document.documentElement.lang = lang }, [lang])
+  useEffect(() => {
+    if (!off.ready) return
+    void savePack()
+    const again = () => void savePack()
+    addEventListener('online', again)
+    return () => removeEventListener('online', again)
+  }, [off.ready])
 
   const current = view === 'sos' || TABS.some((x) => x.id === view) ? view : 'today'
   const day = isoDay(now())
@@ -63,7 +71,7 @@ export function App() {
           : current === 'plan' ? <Plan trip={trip} focus={sub} />
           : current === 'explore' ? <Explore key={sub === 'saved' ? sub : area} area={sub === 'saved' ? sub : area} trip={trip} />
           : current === 'nearby' ? <Nearby kind={sub && sub in KINDS ? sub : 'seven'} trip={trip} />
-          : current === 'guide' ? <Guide page={sub} onLock={() => { void lock(); setTrip(null) }} />
+          : current === 'guide' ? <Guide page={sub} part={part} onLock={() => { void lock(); setTrip(null) }} />
           : current === 'sos' ? <Sos />
           : <Today trip={trip} />}
         {!step && current === 'today' && !off.ready && off.progress > 0 && <p class="quiet pad" role="status">{t('Saving for offline use:', 'Zapisywanie do użytku offline:')} {Math.round(off.progress * 100)}%</p>}

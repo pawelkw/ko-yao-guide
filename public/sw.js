@@ -1,7 +1,9 @@
 const FILES = /*FILES*/[]
+// The menu scanner. Large and optional, so the page fetches it after the app itself is saved.
+const PACK = /*PACK*/[]
 const CACHE = 'files'
 const root = new URL('./', self.location.href).href
-const byUrl = new Map(FILES.map(([f, rev]) => [root + f, `${root}${f}?rev=${rev}`]))
+const byUrl = new Map([...FILES, ...PACK].map(([f, rev]) => [root + f, `${root}${f}?rev=${rev}`]))
 const total = FILES.reduce((n, f) => n + f[2], 0)
 
 const tell = async (msg) => {
@@ -38,6 +40,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'update') self.skipWaiting()
+  if (e.data === 'pack') e.source.postMessage({ type: 'pack', files: PACK.map(([f, , size]) => ({ url: root + f, key: byUrl.get(root + f), size })) })
 })
 
 self.addEventListener('fetch', (e) => {

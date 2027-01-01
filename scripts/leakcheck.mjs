@@ -22,7 +22,7 @@ if (existsSync('private/trip.json')) {
 
 const hits = []
 for (const f of files) {
-  if (/\.(png|woff2?|pbf|pmtiles)$/.test(f) || f === 'package-lock.json') continue
+  if (/\.(png|webp|woff2?|pbf|pmtiles|onnx|wasm)$/.test(f) || f === 'package-lock.json') continue
   const body = readFileSync(f, 'utf8')
   for (const s of secrets) if (s && body.includes(s)) hits.push(`${f}: itinerary detail (${s.length} characters)`)
   if (f.endsWith('trip.sealed.json')) continue // Random base64 sometimes looks like an API key.

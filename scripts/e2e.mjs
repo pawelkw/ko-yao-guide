@@ -38,6 +38,8 @@ await shot('today-before', true)
 
 if (!ios) { // Playwright's WebKit build has no service worker support in this mode.
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60000 })
+  // The menu scanner is saved after the app; going offline halfway would only test the retry.
+  await go('/guide/about'); await p.waitForFunction(() => /Skaner menu też jest zapisany/.test(document.body.innerText), null, { timeout: 60000 }); await go('/today')
   await ctx.setOffline(true)
   p.on('requestfailed', (r) => { if (r.url().startsWith(URL0)) missing.add(r.url()) })
 }

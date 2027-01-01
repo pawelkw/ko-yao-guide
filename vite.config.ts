@@ -11,7 +11,7 @@ function offlineManifest(): Plugin {
     name: 'offline-manifest',
     apply: 'build',
     closeBundle() {
-      const files = walk('dist')
+      const all = walk('dist')
         .map((f) => relative('dist', f))
         .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.DS_Store'))
         .sort()
@@ -21,9 +21,13 @@ function offlineManifest(): Plugin {
           const url = encodeURI(f)
           return [url, createHash('sha256').update(body).digest('hex').slice(0, 12), body.length]
         })
-      const sw = readFileSync('dist/sw.js', 'utf8')
-      if (!sw.includes('/*FILES*/[]')) throw new Error('sw.js placeholder missing')
-      writeFileSync('dist/sw.js', sw.replace('/*FILES*/[]', JSON.stringify(files)))
+      const scanner = ([f]: (string | number)[]) => /^ocr\/|^assets\/ocr\.worker|\.wasm$/.test(String(f))
+      let sw = readFileSync('dist/sw.js', 'utf8')
+      for (const [mark, files] of [['/*FILES*/[]', all.filter((f) => !scanner(f))], ['/*PACK*/[]', all.filter(scanner)]] as const) {
+        if (!files.length || !sw.includes(mark)) throw new Error(`sw.js: nothing to put at ${mark}`)
+        sw = sw.replace(mark, JSON.stringify(files))
+      }
+      writeFileSync('dist/sw.js', sw)
     },
   }
 }
@@ -32,5 +36,6 @@ export default defineConfig({
   // Relative, so the same build works on a GitHub Pages project path or a custom domain.
   base: './',
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  worker: { format: 'es' },
   plugins: [offlineManifest()],
 })

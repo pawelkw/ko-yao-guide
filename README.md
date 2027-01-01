@@ -17,16 +17,25 @@ Phones have to install the app: a browser tab shows only the installation steps 
 
 Tiles and stars stay in the phone's storage. Plan, Sync phones shows them as a QR code or text and merges what the other phone sends; for each tile the later change wins. Codes hold day numbers, not dates, but they are not encrypted. Place names are ids: renaming one drops it from saved plans.
 
+## Dishes and menu scanner
+
+`src/data/dishes.ts` holds up to 100 dishes, `src/data/dish-photos.json` the photo credits for `public/food/`. `scripts/dishes.test.mjs` fails when an ingredient's allergen is not declared.
+
+The scanner reads a photo on the phone: PaddleOCR models find the lines and read Thai, `src/lib/match.ts` compares them with the dish names, and lines without a match are decoded word by word. It is about 25 MB, so `src/lib/pack.ts` saves it only after the app itself is saved. Photos stay in memory and are never stored.
+
+Models in `public/ocr/` (Apache-2.0): `det.onnx` is PP-OCRv6_tiny_det, `rec.onnx` is th_PP-OCRv5_mobile_rec, `dict.json` its characters. They run on onnxruntime-web (MIT).
+
 ## Commands
 
 | | |
 |---|---|
 | `npm run dev` | Development server |
 | `npm run seal` | Encrypt the itinerary and places |
-| `npm run check` | Types and tide tests |
+| `npm run check` | Types, tide, sync, dish and menu matching tests |
 | `npm run build` | Build to `dist/`, then fail if private details leaked |
 | `node scripts/e2e.mjs webkit out/` | Browser run (needs `npm run preview -- --port 4179`) |
 | `node scripts/setup.e2e.mjs out/` | First visit: installation steps on each kind of device (same server) |
+| `node scripts/food.e2e.mjs webkit out/ [photos]` | Dishes and menu scanner, optionally with your own menu photos (same server) |
 | `node scripts/sync.e2e.mjs out/` | Two-phone sync through a fake camera (same server) |
 
 Run the build locally before each push: only there can the leak check compare against the real itinerary.

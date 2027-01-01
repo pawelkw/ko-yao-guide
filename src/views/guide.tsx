@@ -1,23 +1,24 @@
 import { useState } from 'preact/hooks'
 import { useLang, type T } from '../lib/i18n.ts'
-import { CHECKLIST, DIET_CARDS, DISHES, NUMBERS, PHRASES, TOPICS, type Phrase } from '../data/guide.ts'
+import { CHECKLIST, NUMBERS, PHRASES, TOPICS, type Phrase } from '../data/guide.ts'
 import { Band, Chips, Folds, ShowCard } from '../ui/bits.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { useStored } from '../lib/store.ts'
 import { useRates } from '../lib/online.ts'
 import { shortDay } from '../lib/time.ts'
 import { About } from './about.tsx'
+import { Food } from './food.tsx'
 
 const PAGES: { id: string; title: T; sub: T }[] = [
   { id: 'phrases', title: ['Thai phrases', 'Rozmówki tajskie'], sub: ['Read aloud or show on screen', 'Do przeczytania lub pokazania'] },
-  { id: 'food', title: ['Food guide', 'Przewodnik po jedzeniu'], sub: ['Dishes, spice and allergy cards', 'Dania, ostrość i karty alergii'] },
+  { id: 'food', title: ['Food and menus', 'Jedzenie i menu'], sub: ['Scan a menu, 100 dishes, allergy cards', 'Skaner menu, 100 dań, karty alergii'] },
   { id: 'money', title: ['Baht converter', 'Przelicznik batów'], sub: ['To złoty and euro', 'Na złote i euro'] },
   { id: 'checklist', title: ['Before you go', 'Przed wyjazdem'], sub: ['Documents, entry rules, packing', 'Dokumenty, wjazd, pakowanie'] },
   ...TOPICS.map((x) => ({ id: x.id, title: x.title, sub: [x.items.slice(0, 3).map((i) => i.h[0]).join(', '), x.items.slice(0, 3).map((i) => i.h[1]).join(', ')] as T })),
   { id: 'about', title: ['App and settings', 'Aplikacja i ustawienia'], sub: ['Install, offline status, sources', 'Instalacja, tryb offline, źródła'] },
 ]
 
-export function Guide({ page, onLock }: { page?: string; onLock: () => void }) {
+export function Guide({ page, part, onLock }: { page?: string; part?: string; onLock: () => void }) {
   const { t, p } = useLang()
   const topic = TOPICS.find((x) => x.id === page)
   const meta = PAGES.find((x) => x.id === page)
@@ -30,12 +31,12 @@ export function Guide({ page, onLock }: { page?: string; onLock: () => void }) {
       </>
     )
   }
+  if (page === 'food') return <Food part={part} />
   return (
     <>
       <a class="back" href="#/guide"><Icon name="back" size={20} />{t('Guide', 'Poradnik')}</a>
       <h1 class="page-title">{p(meta.title)}</h1>
       {page === 'phrases' && <Phrases />}
-      {page === 'food' && <Food />}
       {page === 'money' && <Money />}
       {page === 'checklist' && <Checklist />}
       {page === 'about' && <About onLock={onLock} />}
@@ -64,29 +65,6 @@ function Phrases() {
       ))}
       <Band title={t('Numbers', 'Liczby')}><ul class="numbers">{NUMBERS.map(([n, e, l]) => <li key={n}><b>{n}</b>{lang === 'pl' ? l : e}</li>)}</ul></Band>
       {show && <ShowCard thai={thai(show)} onClose={() => setShow(undefined)}><p><b>{say(show)}</b><br />{p(show.m)}</p></ShowCard>}
-    </>
-  )
-}
-
-function Food() {
-  const { t, p } = useLang()
-  const [show, setShow] = useState<(typeof DIET_CARDS)[number]>()
-  const heat: T[] = [['not spicy', 'nieostre'], ['mild', 'łagodne'], ['spicy', 'ostre'], ['very spicy', 'bardzo ostre']]
-  return (
-    <>
-      <Band title={t('Cards for the waiter', 'Karty dla kelnera')}>
-        <p>{t('Tap a card and show the screen before ordering. With a severe allergy also carry your medicine, because kitchens share pans.', 'Dotknij karty i pokaż ekran przed zamówieniem. Przy silnej alergii miejcie też leki, bo w kuchniach używa się wspólnych patelni.')}</p>
-        <div class="actions">{DIET_CARDS.map((c) => <button key={c.th} class="btn" type="button" onClick={() => setShow(c)}>{p(c.title)}</button>)}</div>
-      </Band>
-      {DISHES.map((g) => (
-        <Band key={g.title[0]} title={p(g.title)}>
-          <ul class="dishes">{g.list.map((d) => (
-            <li key={d.name}><h3>{d.name} <span lang="th">{d.th}</span></h3><p>{p(d.text)}</p>{d.heat > 0 && <span class={`heat h${d.heat}`}>{p(heat[d.heat])}</span>}</li>
-          ))}</ul>
-        </Band>
-      ))}
-      <p class="quiet pad">{t('Local “not spicy” can still sting. Fish sauce and shrimp paste are in most dishes.', 'Lokalne „nieostre” i tak potrafi piec. Sos rybny i pasta krewetkowa są w większości dań.')}</p>
-      {show && <ShowCard thai={show.th} onClose={() => setShow(undefined)}><p>{p(show.title)}</p></ShowCard>}
     </>
   )
 }
