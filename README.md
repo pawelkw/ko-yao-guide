@@ -19,7 +19,7 @@ Tiles and stars stay in the phone's storage. Plan, Sync phones shows them as a Q
 
 ## Dishes and menu scanner
 
-`src/data/dishes.ts` holds up to 100 dishes, `src/data/dish-photos.json` the photo credits for `public/food/`. `scripts/dishes.test.mjs` fails when an ingredient's allergen is not declared.
+`src/data/dishes.ts` holds the dishes, `src/data/dish-photos.json` the photo credits for `public/food/`. `scripts/dishes.test.mjs` fails when an ingredient's allergen is not declared.
 
 The scanner reads a photo on the phone: PaddleOCR models find the lines and read Thai, `src/lib/match.ts` compares the letter probabilities with the dish names, so a name is found even when the best guess for a letter is wrong. English spellings are compared by sound. Lines without a match are decoded word by word. It is about 25 MB, so `src/lib/pack.ts` saves it only after the app itself is saved. Photos stay in memory and are never stored.
 

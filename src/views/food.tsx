@@ -220,7 +220,7 @@ function Scanner() {
         <div class="pad scan-state" role="status">
           {busy && <p class="saving"><progress value={scan.total ? scan.read / scan.total : undefined} max={1} />{scan.total ? t(`Line ${Math.min(scan.read + 1, scan.total)} of ${scan.total}`, `Wiersz ${Math.min(scan.read + 1, scan.total)} z ${scan.total}`) : t('Looking for text', 'Szukam tekstu')}</p>}
           {scan.state === 'failed' && <p>{t('This photo could not be read. Try again with a JPEG or a new photo.', 'Nie udało się odczytać tego zdjęcia. Spróbuj z plikiem JPEG albo zrób nowe.')}</p>}
-          {scan.state === 'done' && !found.length && <p>{guesses.length ? t('None of the 100 dishes found, but some lines make sense:', 'Nie ma tu żadnego ze 100 dań, ale część wierszy da się zrozumieć:') : t('No dishes recognised. Move closer, one page at a time, without glare.', 'Nie rozpoznano żadnego dania. Podejdź bliżej, jedna strona naraz, bez odblasków.')}</p>}
+          {scan.state === 'done' && !found.length && <p>{guesses.length ? t('None of the listed dishes found, but some lines make sense:', 'Nie ma tu żadnego dania z listy, ale część wierszy da się zrozumieć:') : t('No dishes recognised. Move closer, one page at a time, without glare.', 'Nie rozpoznano żadnego dania. Podejdź bliżej, jedna strona naraz, bez odblasków.')}</p>}
           {scan.state === 'done' && found.length > 0 && <p>{t(`Dishes found: ${found.length}. Tap one for details.`, `Znalezione dania: ${found.length}. Dotknij, żeby zobaczyć szczegóły.`)}</p>}
         </div>
         {found.length > 0 && <ul class="dish-list">{found.map((x) => (

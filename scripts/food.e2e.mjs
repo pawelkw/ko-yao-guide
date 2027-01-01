@@ -3,6 +3,7 @@
 import { chromium, webkit, devices } from 'playwright'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
+import { DISHES } from '../src/data/dishes.ts'
 const [engine, out, ...photos] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 const ios = engine === 'webkit'
@@ -34,14 +35,14 @@ if (!ios) {
 
 await go('/guide/food'); await shot('list')
 const count = () => p.locator('.dish').count()
-ok(await count() === 100, 'all dishes listed: ' + await count())
+ok(await count() === DISHES.length, 'all dishes listed: ' + await count())
 await p.locator('.chips button').nth(2).click(); await shot('noodles'); const noodles = await count(); ok(noodles > 5 && noodles < 30, `noodles only: ${noodles}`)
 await p.locator('.chips button').nth(0).click()
 await p.fill('input[type=search]', 'krewetki'); ok(await count() > 5 && await count() < 60, 'search by ingredient: ' + await count())
 await p.fill('input[type=search]', 'LIŚCIE LIMONKI zupa'); ok(await count() > 0, 'search ignores case and accents'); await p.fill('input[type=search]', 'zzz'); ok(await count() === 0, 'says when nothing fits'); await p.fill('input[type=search]', '')
 await p.locator('.filters summary').click(); await p.locator('.filters .seg button').nth(0).click()
 ok(await p.locator('.heat:not(.h0)').count() === 0 && await count() > 10, 'heat limit'); await p.locator('.filters .seg button').nth(3).click()
-await p.locator('.options button').nth(0).click(); ok(await p.locator('[data-id=pad-thai]').count() === 0 && await count() < 100, 'peanut dishes hidden'); ok(await p.locator('[data-id=panang] .warn.maybe').count() === 1, 'possible peanuts flagged, not hidden'); await shot('filters')
+await p.locator('.options button').nth(0).click(); ok(await p.locator('[data-id=pad-thai]').count() === 0 && await count() < DISHES.length, 'peanut dishes hidden'); ok(await p.locator('[data-id=panang] .warn.maybe').count() === 1, 'possible peanuts flagged, not hidden'); await shot('filters')
 await p.locator('.filters summary').click()
 await p.locator('[data-id=panang]').click(); await p.waitForTimeout(300); await shot('detail')
 await p.locator('.dish-page .actions .btn').nth(1).click(); ok(/ถั่วลิสง/.test(await p.locator('.show-thai').innerText()), 'peanut card opens from the dish'); await p.locator('.show-close').click(); await p.locator('.dish-page header .btn').click()

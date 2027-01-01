@@ -18,7 +18,7 @@ test('reads text as the scanner really returns it', () => {
 })
 
 test('does not turn other food into a listed dish', () => {
-  for (const s of ['หมูกรอบ', 'น้ำพริกเผา', 'ผัดเขียวหวาน', 'กระเพาะปลา', 'น้ำเปล่า', 'ข้าวสวย', 'Protein shake 120', 'รายการอาหาร', '120 บาท', '']) assert.deepEqual(ids(s), [], s)
+  for (const s of ['หมูกรอบ', 'น้ำพริกเผา', 'น้ำเปล่า', 'น้ำแข็ง', 'ไข่ดาว', 'Protein shake 120', 'รายการอาหาร', '120 บาท', '']) assert.deepEqual(ids(s), [], s)
 })
 
 test('names what the menu adds and decodes unknown dishes', () => {
@@ -42,5 +42,5 @@ test('accepts the many English spellings of Thai names', () => {
 })
 
 test('does not take a sauce or side in a description for a dish', () => {
-  for (const s of ['Corn fritters served with sweet and sour sauce', 'paper served with sweet & sour sauce', 'King prawns with mixed vegetables', 'bamboo shoot with Red curry paste']) assert.deepEqual(ids(s), [], s)
+  for (const s of ['Crisp parcels served with sweet and sour sauce', 'Roasted duck with steamed rice', 'paper served with sweet & sour sauce', 'King prawns with mixed vegetables', 'bamboo shoot with Red curry paste']) assert.deepEqual(ids(s), [], s)
 })

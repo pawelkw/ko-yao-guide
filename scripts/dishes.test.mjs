@@ -4,7 +4,6 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { ALLERGENS, CATEGORIES, DISHES, INGREDIENTS } from '../src/data/dishes.ts'
 
 test('the dish list is complete and consistent', () => {
-  assert.ok(DISHES.length <= 100, `${DISHES.length} dishes`)
   assert.equal(new Set(DISHES.map((x) => x.id)).size, DISHES.length)
   assert.equal(new Set(DISHES.map((x) => x.th)).size, DISHES.length)
   for (const x of DISHES) {
@@ -18,9 +17,9 @@ test('the dish list is complete and consistent', () => {
 
 // A listed ingredient with a known allergen must be reflected in the warning.
 const CARRIES = {
-  P: 'peanuts', N: 'cashews', C: 'prawns crab seafood driedShrimp shrimpPaste', M: 'squid clams oysters seafood oysterSauce',
-  F: 'fish fishBalls fishSauce fermentedFish fishInnards driedFish', E: 'egg eggNoodles', D: 'milk condensedMilk butter',
-  G: 'eggNoodles soySauce oysterSauce soyPaste flour batter breadcrumbs springRoll', S: 'soySauce tofu soyPaste redTofu oysterSauce', Z: 'sesame',
+  P: 'peanuts', N: 'cashews', C: 'prawns crab lobster seafood driedShrimp shrimpPaste', M: 'squid clams oysters seafood oysterSauce',
+  F: 'fish fishBalls fishSauce fermentedFish fishInnards driedFish fishMaw', E: 'egg saltedEgg eggNoodles', D: 'milk condensedMilk butter',
+  G: 'eggNoodles soySauce oysterSauce soyPaste flour batter breadcrumbs springRoll wonton bread', S: 'soySauce tofu soyPaste redTofu oysterSauce', Z: 'sesame',
 }
 test('every allergen in the ingredients is declared', () => {
   const gaps = DISHES.flatMap((x) => Object.entries(CARRIES).flatMap(([a, from]) =>

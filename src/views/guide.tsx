@@ -11,7 +11,7 @@ import { Food } from './food.tsx'
 
 const PAGES: { id: string; title: T; sub: T }[] = [
   { id: 'phrases', title: ['Thai phrases', 'Rozmówki tajskie'], sub: ['Read aloud or show on screen', 'Do przeczytania lub pokazania'] },
-  { id: 'food', title: ['Food and menus', 'Jedzenie i menu'], sub: ['Scan a menu, 100 dishes, allergy cards', 'Skaner menu, 100 dań, karty alergii'] },
+  { id: 'food', title: ['Food and menus', 'Jedzenie i menu'], sub: ['Scan a menu, browse dishes, allergy cards', 'Skaner menu, lista dań, karty alergii'] },
   { id: 'money', title: ['Baht converter', 'Przelicznik batów'], sub: ['To złoty and euro', 'Na złote i euro'] },
   { id: 'checklist', title: ['Before you go', 'Przed wyjazdem'], sub: ['Documents, entry rules, packing', 'Dokumenty, wjazd, pakowanie'] },
   ...TOPICS.map((x) => ({ id: x.id, title: x.title, sub: [x.items.slice(0, 3).map((i) => i.h[0]).join(', '), x.items.slice(0, 3).map((i) => i.h[1]).join(', ')] as T })),
