@@ -27,3 +27,20 @@ test('names what the menu adds and decodes unknown dishes', () => {
   assert.deepEqual(readLine('หมึกทอดพริกเกลือ').guess.map((x) => x.name[0]), ['squid', 'fried', 'chilli and salt'])
   assert.deepEqual(readLine('ร้านอาหารเปิดทุกวัน').guess, [])
 })
+
+test('uses the letters the reader was unsure about', () => {
+  const certain = (c) => [[c, 0.99]]
+  // The best guess is "ตัมยำ", but the tone mark that makes it ต้มยำ came a close second.
+  const slices = [certain('ต'), [['ั', 0.55], ['้', 0.44]], certain('ม'), [], certain('ย'), certain('ำ')]
+  assert.deepEqual(readLine('ตัมยำ', slices).hits.map((h) => h.dish.id), ['tom-yum'])
+  assert.deepEqual(readLine('ตัมยำ', slices.map((x) => x.length > 1 ? certain('ั') : x)).hits, [])
+})
+
+test('accepts the many English spellings of Thai names', () => {
+  const seen = { 'Beef Grapao': 'pad-kaprao', 'Pad Gra Prau with onions': 'pad-kaprao', 'Kra Paow Kai': 'pad-kaprao', 'Larp Ped---Duck': 'larb', 'Tom Khar Goong': 'tom-kha-gai', 'TOMKHA SEAFOOD': 'tom-kha-gai', 'Poh Pia Tord': 'spring-rolls', 'Rad Nar': 'rad-na', 'Tom Yum Ta Lay': 'tom-yum' }
+  for (const [text, id] of Object.entries(seen)) assert.deepEqual(ids(text), [id], text)
+})
+
+test('does not take a sauce or side in a description for a dish', () => {
+  for (const s of ['Corn fritters served with sweet and sour sauce', 'paper served with sweet & sour sauce', 'King prawns with mixed vegetables', 'bamboo shoot with Red curry paste']) assert.deepEqual(ids(s), [], s)
+})

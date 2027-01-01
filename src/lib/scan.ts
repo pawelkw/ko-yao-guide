@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { readLine, type Reading } from './match.ts'
-import type { Box, Pixels, Reply, Request } from './ocr.worker.ts'
+import type { Pixels } from './ocr.ts'
+import type { Box, Reply, Request } from './ocr.worker.ts'
 
 export type Line = Reading & { text: string; box: Box }
 export type Scan = { photo: string; ratio: number; lines: Line[]; total?: number; read: number; state: 'reading' | 'done' | 'failed' }
@@ -27,8 +28,22 @@ const pixels = (img: ImageBitmap | HTMLImageElement, w: number, h: number): Pixe
   return { data, w, h }
 }
 
-let worker: Worker | undefined
+const make = () => new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' })
+const ask = (w: Worker, m: Request, transfer: Transferable[] = []) => new Promise<Reply>((ok, no) => {
+  w.onmessage = ({ data }: MessageEvent<Reply>) => data.type === 'error' ? no(new Error(data.message)) : ok(data)
+  w.onerror = (e) => no(new Error(e.message || 'worker failed'))
+  w.postMessage(m, transfer)
+})
+
+/** Each reader holds its own copy of the model. A third is only slightly faster but takes 100 MB more, which iPhones may refuse. */
+const READERS = (navigator.hardwareConcurrency || 2) > 2 ? 2 : 1
+let workers: Worker[] = []
+const stop = () => { workers.forEach((w) => w.terminate()); workers = [] }
+/** The models take a lot of memory, so they only stay loaded while another photo is likely. */
+const IDLE = 60_000
+let idle: ReturnType<typeof setTimeout> | undefined
 let id = 0
+let busy = false
 
 export async function startScan(file: File) {
   const mine = ++id
@@ -45,22 +60,43 @@ export async function startScan(file: File) {
   const s = Math.min(FIND / long, 2), by32 = (n: number) => Math.max(32, Math.round((n * s) / 32) * 32)
   const small = pixels(img, by32(W), by32(H))
   const f = Math.min(READ / long, 1), full = pixels(img, Math.round(W * f), Math.round(H * f))
-  const fail = () => { if (mine === id && scan) put({ ...scan, state: 'failed' }); worker?.terminate(); worker = undefined }
-  if (!worker) worker = new Worker(new URL('./ocr.worker.ts', import.meta.url), { type: 'module' })
-  worker.onerror = fail
-  worker.onmessage = ({ data }: MessageEvent<Reply>) => {
-    if (data.id !== id || !scan) return
-    if (data.type === 'found') put({ ...scan, total: data.count })
-    if (data.type === 'line') put({ ...scan, read: scan.read + 1, lines: data.text ? [...scan.lines, { ...readLine(data.text), text: data.text, box: data.box }] : scan.lines })
-    if (data.type === 'done') put({ ...scan, state: 'done' })
-    if (data.type === 'error') { console.warn('Menu scanner:', data.message); fail() }
+  // A scan still running is for an older photo. Its workers cannot be interrupted, only replaced.
+  clearTimeout(idle)
+  if (busy) stop()
+  while (workers.length < READERS) workers.push(make())
+  const crew = workers, base = new URL('./', document.baseURI).href
+  busy = true
+  try {
+    const [first, ...rest] = crew
+    const warm = rest.map((w) => ask(w, { type: 'read', base }))
+    warm.forEach((w) => w.catch(() => {}))
+    const found = await ask(first, { type: 'find', base, small, full }, [small.data.buffer, full.data.buffer])
+    if (mine !== id || found.type !== 'found') return
+    put({ ...scan!, total: found.lines.length })
+    const queue = [...found.lines]
+    const read = async (w: Worker, ready?: Promise<unknown>) => {
+      await ready
+      for (let line = queue.shift(); line && mine === id; line = queue.shift()) {
+        const got = await ask(w, { type: 'read', base, crop: line.crop }, [line.crop.out.buffer])
+        if (mine !== id || got.type !== 'text' || !scan) return
+        put({ ...scan, read: scan.read + 1, lines: got.text ? [...scan.lines, { ...readLine(got.text, got.slices), text: got.text, box: line.box }].sort((a, b) => a.box.y - b.box.y) : scan.lines })
+      }
+    }
+    await Promise.all(crew.map((w, i) => read(w, warm[i - 1])))
+    if (mine === id && scan) put({ ...scan, state: 'done' })
+  } catch (e) {
+    if (mine !== id) return
+    console.warn('Menu scanner:', e)
+    stop()
+    if (scan) put({ ...scan, state: 'failed' })
+  } finally {
+    if (mine === id) { busy = false; idle = setTimeout(stop, IDLE) }
   }
-  const msg: Request = { id: mine, base: new URL('./', document.baseURI).href, small, full }
-  worker.postMessage(msg, [small.data.buffer, full.data.buffer])
 }
 
 export function clearScan() {
   id++
+  if (busy) { stop(); busy = false }
   if (scan) URL.revokeObjectURL(scan.photo)
   put(undefined)
 }

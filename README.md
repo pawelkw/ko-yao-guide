@@ -21,7 +21,7 @@ Tiles and stars stay in the phone's storage. Plan, Sync phones shows them as a Q
 
 `src/data/dishes.ts` holds up to 100 dishes, `src/data/dish-photos.json` the photo credits for `public/food/`. `scripts/dishes.test.mjs` fails when an ingredient's allergen is not declared.
 
-The scanner reads a photo on the phone: PaddleOCR models find the lines and read Thai, `src/lib/match.ts` compares them with the dish names, and lines without a match are decoded word by word. It is about 25 MB, so `src/lib/pack.ts` saves it only after the app itself is saved. Photos stay in memory and are never stored.
+The scanner reads a photo on the phone: PaddleOCR models find the lines and read Thai, `src/lib/match.ts` compares the letter probabilities with the dish names, so a name is found even when the best guess for a letter is wrong. English spellings are compared by sound. Lines without a match are decoded word by word. It is about 25 MB, so `src/lib/pack.ts` saves it only after the app itself is saved. Photos stay in memory and are never stored.
 
 Models in `public/ocr/` (Apache-2.0): `det.onnx` is PP-OCRv6_tiny_det, `rec.onnx` is th_PP-OCRv5_mobile_rec, `dict.json` its characters. They run on onnxruntime-web (MIT).
 

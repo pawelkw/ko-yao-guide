@@ -1,57 +1,120 @@
 import type { T } from './i18n.ts'
+import type { Slice } from './ocr.ts'
 import { DISHES, type Allergen, type Dish } from '../data/dishes.ts'
 
 // Tone marks are tiny on a menu photo and often misread, while dish names stay distinct without them.
 const thai = (s: string) => s.normalize('NFC').replace(/ํา/g, 'ำ').replace(/[^ก-ฮะ-ฺเ-ๆ]/g, '').replace(/[็-๎]/g, '')
-const latin = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, ' ').trim()
+const latin = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, ' ').trim()
+
+/** There is no standard English spelling of Thai, so "kra pao", "krapow" and "gaprao" are reduced to one form, by sound. */
+const sound = (word: string) => word.replace(/([kptc])h/g, '$1').replace(/g(?!$)/g, 'k').replace(/ee|ie/g, 'i').replace(/oo|ou/g, 'U').replace(/u(?!$)/g, 'a').replace(/U/g, 'u').replace(/aw|ow|au$|aa$/g, 'ao')
+  .replace(/([kptb])r/g, '$1').replace(/([aeiou])[rh](?![aeiou])/g, '$1').replace(/y$/, 'i').replace(/(.)\1+/g, '$1')
 
 /** Words that look like a dish but are an ingredient or something not in the list. They win over a weaker dish match. */
-const DECOYS = ['น้ำพริกเผา', 'หมูกรอบ', 'ต้มขาหมู', 'ผัดพริก', 'ผัดพริกสด', 'ผัดเขียวหวาน', 'กระเพาะปลา', 'ผัดพริกหยวก', 'ไข่ดาว', 'ไข่ต้ม', 'น้ำเปล่า', 'น้ำแข็ง', 'น้ำปลาพริก', 'ลูกชิ้นปิ้ง', 'ผัดผงกะหรี่', 'ข้าวสวย', 'ข้าวเปล่า', 'ชามะนาว', 'กะเพรากรอบ', 'หมี่กรอบ', 'ปลาบึก', 'ผัดกะหล่ำปลี', 'น้ำจิ้ม']
+const DECOYS = ['sweet and sour sauce', 'sweet sour sauce', 'mixed vegetables with', 'with mixed vegetables', 'and mixed vegetables', 'with cashew nut', 'and cashew nut', 'yellow curry', 'red curry paste', 'red curry sauce', 'coconut red curry', 'น้ำพริกเผา', 'หมูกรอบ', 'ต้มขาหมู', 'ผัดพริก', 'ผัดพริกสด', 'ผัดเขียวหวาน', 'กระเพาะปลา', 'ผัดพริกหยวก', 'ไข่ดาว', 'ไข่ต้ม', 'น้ำเปล่า', 'น้ำแข็ง', 'น้ำปลาพริก', 'ลูกชิ้นปิ้ง', 'ผัดผงกะหรี่', 'ข้าวสวย', 'ข้าวเปล่า', 'ชามะนาว', 'กะเพรากรอบ', 'หมี่กรอบ', 'ปลาบึก', 'ผัดกะหล่ำปลี', 'น้ำจิ้ม', 'ลูกชิ้นหมูปิ้ง', 'ใส่ปลาร้า', 'ปลาบู่', 'ปลาเก๋า', 'ปลาเต๋าเต้ย', 'ปลากะพง', 'ปลากระพง', 'ปลาทูต้มเค็ม', 'ปลาดุก', 'ปลาทับทิม', 'ปลาช่อน', 'ปลาคัง', 'ปลานิล', 'ปลาสลิด']
 
-type Pattern = { dish?: Dish; key: string; script: 'thai' | 'latin' }
-const PATTERNS: Pattern[] = [
-  ...DISHES.flatMap((dish) => [dish.th, dish.name, ...dish.also].map((s): Pattern => {
-    const th = thai(s)
-    return th ? { dish, key: th, script: 'thai' } : { dish, key: latin(s), script: 'latin' }
-  })),
-  ...DECOYS.map((s): Pattern => ({ key: thai(s), script: 'thai' })),
-].filter((x, i, all) => x.key.length > 2 && all.findIndex((y) => y.key === x.key) === i)
+type Pattern = { dish?: Dish; key: string; /** English letters only: the same by sound, without spaces. */ sound?: string }
+const pattern = (s: string, dish?: Dish): Pattern => thai(s) ? { dish, key: thai(s) } : { dish, key: latin(s), sound: latin(s).split(' ').map(sound).join('') }
+const PATTERNS = [...DISHES.flatMap((d) => [d.th, d.name, ...d.also].map((s) => pattern(s, d))), ...DECOYS.map((s) => pattern(s))]
+  .filter((x, i, all) => x.key.length > 2 && all.findIndex((y) => y.key === x.key) === i)
+const THAI = PATTERNS.filter((x) => x.sound === undefined), LATIN = PATTERNS.filter((x) => x.sound !== undefined)
 
-/** Best place in `hay` for `pat`, as [edit distance, start, end]. */
-function locate(hay: string, pat: string): [number, number, number] {
-  let cost = new Array<number>(hay.length + 1).fill(0), from = cost.map((_, j) => j)
+/** Cost of a completely wrong letter, in units of -log(probability). */
+const WRONG = 10
+const cost = (p: number) => Math.min(1, -Math.log(Math.max(p, 1e-9)) / WRONG)
+const BASE = 0xe00, LETTERS = 128
+/** One slice of a line: the cost (0 to 1) of reading it as each Thai letter, or as no letter at all. */
+type Step = { as: Float32Array; none: number }
+
+function steps(line: Slice[]): Step[] {
+  const out: Step[] = []
+  for (const slice of line) {
+    const p = new Float32Array(LETTERS)
+    let letters = 0
+    for (const [c, q] of slice) for (const x of thai(c)) { p[x.charCodeAt(0) - BASE] += q; letters += q }
+    // Most slices are gaps and change nothing.
+    if (letters > 0.02) out.push({ as: p.map(cost), none: cost(1 - letters) })
+  }
+  return out
+}
+
+/** Best place in `line` for `pat`, as [cost, start, end]. A wrong, missing or extra letter costs up to 1, less when the reader was unsure. */
+function locate(line: Step[], pat: string): [number, number, number] {
+  let prev = new Float64Array(line.length + 1), from = Array.from(prev, (_, j) => j)
+  for (let i = 1; i <= pat.length; i++) {
+    const now = new Float64Array(line.length + 1), f = [0], letter = pat.charCodeAt(i - 1) - BASE
+    now[0] = i
+    for (let j = 1; j <= line.length; j++) {
+      const { as, none } = line[j - 1]
+      const read = prev[j - 1] + as[letter], missing = prev[j] + 1, extra = now[j - 1] + Math.min(none, as[letter])
+      const best = Math.min(read, missing, extra)
+      now[j] = best
+      f[j] = best === read ? from[j - 1] : best === missing ? from[j] : f[j - 1]
+    }
+    prev = now; from = f
+  }
+  let end = 0
+  for (let j = 1; j <= line.length; j++) if (prev[j] < prev[end]) end = j
+  return [prev[end], from[end], end]
+}
+
+/** The same for English letters, on plain text. */
+function locateText(hay: string, pat: string): [number, number, number] {
+  let dist = new Array<number>(hay.length + 1).fill(0), from = dist.map((_, j) => j)
   for (let i = 1; i <= pat.length; i++) {
     const c = [i], f = [0]
     for (let j = 1; j <= hay.length; j++) {
-      const swap = cost[j - 1] + (hay[j - 1] === pat[i - 1] ? 0 : 1), skip = cost[j] + 1, extra = c[j - 1] + 1
+      const swap = dist[j - 1] + (hay[j - 1] === pat[i - 1] ? 0 : 1), skip = dist[j] + 1, extra = c[j - 1] + 1
       const best = Math.min(swap, skip, extra)
       c[j] = best
       f[j] = best === swap ? from[j - 1] : best === skip ? from[j] : f[j - 1]
     }
-    cost = c; from = f
+    dist = c; from = f
   }
   let end = 0
-  for (let j = 1; j <= hay.length; j++) if (cost[j] < cost[end]) end = j
-  return [cost[end], from[end], end]
+  for (let j = 1; j <= hay.length; j++) if (dist[j] < dist[end]) end = j
+  return [dist[end], from[end], end]
 }
 
 export type Hit = { dish: Dish; /** False when the text only roughly matches. */ sure: boolean }
 type Found = { p: Pattern; near: number; score: number; start: number; end: number }
 
-function find(text: string, script: Pattern['script']): Found[] {
-  const out: Found[] = []
-  for (const p of PATTERNS) {
-    const len = p.key.length
-    if (p.script !== script || text.length < len - 1) continue
-    const [dist, start, end] = locate(text, p.key)
-    const near = 1 - dist / len
-    if (near < (len < 6 ? 1 : len < 9 ? 0.85 : 0.8)) continue
-    // Short Latin names such as "roti" also occur inside English words.
-    if (script === 'latin' && ((start > 0 && text[start - 1] !== ' ') || (end < text.length && text[end] !== ' ' && text[end] !== 's'))) continue
-    out.push({ p, near, score: near * 14 + Math.min(len, 16) * 0.6, start, end })
+const enough = (near: number, len: number) => near >= (len < 6 ? 0.9 : len < 9 ? 0.86 : 0.82)
+const score = (near: number, len: number) => near * 14 + Math.min(len, 24) * 0.6
+
+/** Strongest matches first, without overlaps. */
+const pick = (all: Found[]) => all.sort((a, b) => b.score - a.score).filter((x, i) => !all.slice(0, i).some((y) => x.start < y.end && y.start < x.end))
+
+function findThai(line: Step[]): Found[] {
+  return pick(THAI.flatMap((p) => {
+    const len = p.key.length, [dist, start, end] = locate(line, p.key), near = 1 - dist / len
+    return enough(near, len) ? [{ p, near, score: score(near, len), start, end }] : []
+  }))
+}
+
+function findLatin(text: string): Found[] {
+  const words = text.split(' ')
+  /** `start` and `end` of a match, as word numbers. Nothing when it is inside a word: "roti" also occurs in English ones. */
+  const look = (parts: string[], gap: string, key: string) => {
+    const hay = parts.join(gap), len = key.length
+    if (hay.length < len - 1) return
+    const [dist, from, to] = locateText(hay, key), near = 1 - dist / len
+    if (!enough(near, len)) return
+    let at = 0, start = -1, end = -1
+    parts.forEach((part, i) => {
+      if (at === from) start = i
+      at += part.length
+      if (at === to || (at === to + 1 && part.endsWith('s'))) end = i + 1
+      at += gap.length
+    })
+    return start >= 0 && end > start ? { near, score: score(near, len), start, end } : undefined
   }
-  out.sort((a, b) => b.score - a.score)
-  return out.filter((x, i) => !out.slice(0, i).some((y) => x.start < y.end && y.start < x.end))
+  const sounds = words.map(sound)
+  return pick(LATIN.flatMap((p) => {
+    const plain = look(words, ' ', p.key), spoken = look(sounds, '', p.sound!)
+    const best = plain && spoken ? (plain.score >= spoken.score ? plain : spoken) : plain ?? spoken
+    return best ? [{ p, ...best }] : []
+  }))
 }
 
 type Word = { th: string; name: T; kind: 'main' | 'method' | 'taste' | 'filler'; has?: Allergen }
@@ -91,11 +154,12 @@ export type Reading = {
   guess: Word[]
 }
 
-export function readLine(line: string): Reading {
+/** `slices` are the reader's probabilities; without them the text is taken as certain. */
+export function readLine(line: string, slices: Slice[] = [...line].map((c) => [[c, 1]])): Reading {
   const th = thai(line), la = latin(line)
-  const found = th.length > 2 ? find(th, 'thai') : []
+  const found = th.length > 2 ? findThai(steps(slices)) : []
   const byThai = found.filter((x) => x.p.dish)
-  const used = byThai.length ? byThai : la.length > 2 ? find(la, 'latin').filter((x) => x.p.dish) : []
+  const used = byThai.length ? byThai : la.length > 2 ? findLatin(la).filter((x) => x.p.dish) : []
   const hits: Hit[] = []
   for (const x of [...used].sort((a, b) => a.start - b.start)) if (!hits.some((h) => h.dish === x.p.dish)) hits.push({ dish: x.p.dish!, sure: x.near >= 0.9 })
   if (hits.length) {
