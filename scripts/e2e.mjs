@@ -105,11 +105,11 @@ await ctx.setGeolocation({ latitude: 8.1295, longitude: 98.6226 }); await p.loca
 ok((await aways()).join() === fromStay.join() && await p.locator('.me').count() === 0, 'back to distances from the stay')
 await go('/nearby/seven'); await p.locator('.from .btn').click(); await p.waitForFunction(() => !document.querySelector('.map-note'), null, { timeout: 20000 }); await p.waitForTimeout(1200); await shot('nearby')
 ok(/3[.,]\d km/.test(await p.locator('.spot').first().innerText()), 'nearest 7-Eleven from Tha Khao: ' + (await p.locator('.spot button').first().innerText()).replace('\n', ' '))
-for (const g of ['', 'phrases', 'food', 'money', 'checklist', 'basics', 'about']) { await go('/guide/' + g); await shot('guide-' + (g || 'index')) }
+for (const g of ['', 'phrases', 'food', 'money', 'checklist', 'basics', 'about', 'changes']) { await go('/guide/' + g); await shot('guide-' + (g || 'index')) }
 await go('/sos'); await shot('sos', true)
 for (const w of [320, 390]) {
   await p.setViewportSize({ width: w, height: 700 })
-  for (const l of [0, 1]) { await p.locator('.langs button').nth(l).click(); for (const h of ['/today', '/plan', '/plan/sync', '/explore/noi', '/explore/saved', '/nearby/seven', '/guide', '/guide/phrases', '/guide/food', '/guide/money', '/guide/checklist', '/sos']) { await go(h); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) ok(false, `${h} overflows by ${o}px at ${w}px, language ${l}`) } }
+  for (const l of [0, 1]) { await p.locator('.langs button').nth(l).click(); for (const h of ['/today', '/plan', '/plan/sync', '/explore/noi', '/explore/saved', '/nearby/seven', '/guide', '/guide/phrases', '/guide/changes', '/guide/food', '/guide/money', '/guide/checklist', '/sos']) { await go(h); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) ok(false, `${h} overflows by ${o}px at ${w}px, language ${l}`) } }
 }
 await shot('narrow')
 await p.reload(); await p.waitForTimeout(500); ok(await p.locator('#phrase').count() === 0, 'stays unlocked after reload')

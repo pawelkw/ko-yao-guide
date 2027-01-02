@@ -25,22 +25,34 @@ The scanner reads a photo on the phone: PaddleOCR models find the lines and read
 
 Models in `public/ocr/` (Apache-2.0): `det.onnx` is PP-OCRv6_tiny_det, `rec.onnx` is th_PP-OCRv5_mobile_rec, `dict.json` its characters. They run on onnxruntime-web (MIT).
 
+## Recordings
+
+`public/voice.bin` holds every phrase, allergy card, number and dish name as MP3, made with the female and male voices of [MakHamTTS](https://huggingface.co/pythainlp/MakHamTTS) and FastThaiG2P (both Apache-2.0). `src/data/spoken.ts` lists the texts. After changing one run `uv run scripts/voice.py` and read the sounds it prints: the pronunciation step gets some words wrong, and `SPOKEN` in the script corrects them. `npm run check` fails when a recording is missing or stale.
+
+Driver cards contain the addresses, so their recordings (texts in `private/say.json`) go into the encrypted itinerary: run `npm run seal` afterwards.
+
 ## Commands
 
 | | |
 |---|---|
 | `npm run dev` | Development server |
 | `npm run seal` | Encrypt the itinerary and places |
-| `npm run check` | Types, tide, sync, dish and menu matching tests |
+| `uv run scripts/voice.py` | Record new or changed Thai texts (needs uv and ffmpeg) |
+| `npm run check` | Types, tide, sync, dish, menu matching, recording and changelog tests |
 | `npm run build` | Build to `dist/`, then fail if private details leaked |
 | `node scripts/e2e.mjs webkit out/` | Browser run (needs `npm run preview -- --port 4179`) |
 | `node scripts/setup.e2e.mjs out/` | First visit: installation steps on each kind of device (same server) |
 | `node scripts/food.e2e.mjs webkit out/ [photos]` | Dishes and menu scanner, optionally with your own menu photos (same server) |
+| `node scripts/voice.e2e.mjs webkit out/` | Plays recordings of phrases, dishes and cards (same server) |
 | `node scripts/sync.e2e.mjs out/` | Two-phone sync through a fake camera (same server) |
 
 Run the build locally before each push: only there can the leak check compare against the real itinerary.
 
 Add `?now=<ISO time>` to the address to preview another moment of the trip.
+
+## Versions
+
+`src/data/changelog.ts` is the changelog the app shows under Guide, What’s new. With every published change add an entry in both languages and run `npm version <x.y.z> --no-git-tag-version`; `npm run check` fails when the two differ. Minor for something new, patch for fixes and improvements. The list is public, so nothing from the itinerary goes in.
 
 ## Publishing
 

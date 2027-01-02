@@ -19,6 +19,8 @@ export const longDay = (iso: string, l: Lang) =>
   new Intl.DateTimeFormat(locale(l), { timeZone: TH, weekday: 'long', day: 'numeric', month: 'long' }).format(dayStart(iso))
 export const shortDay = (iso: string, l: Lang) =>
   new Intl.DateTimeFormat(locale(l), { timeZone: TH, day: 'numeric', month: 'short' }).format(dayStart(iso))
+export const fullDay = (iso: string, l: Lang) =>
+  new Intl.DateTimeFormat(locale(l), { timeZone: TH, day: 'numeric', month: 'long', year: 'numeric' }).format(dayStart(iso))
 export const weekday = (iso: string, l: Lang) =>
   new Intl.DateTimeFormat(locale(l), { timeZone: TH, weekday: 'short' }).format(dayStart(iso))
 

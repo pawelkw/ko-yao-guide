@@ -28,6 +28,8 @@ const paths = {
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500" />,
   dots: <path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="3.500" />,
   addbox: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.500v7M8.500 12h7" /></>,
+  sound: <><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500H4Z" /><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" /></>,
+  stop: <rect fill="currentColor" x="6" y="6" width="12" height="12" rx="1.500" />,
   lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
 }
 export type IconName = keyof typeof paths

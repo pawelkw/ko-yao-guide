@@ -1,21 +1,25 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { useLang, type T } from '../lib/i18n.ts'
+import { CHANGELOG } from '../data/changelog.ts'
 import { CHECKLIST, NUMBERS, PHRASES, TOPICS, type Phrase } from '../data/guide.ts'
+import { numberClip, phraseClip, phraseThai, type Voice } from '../data/spoken.ts'
+import { hush, speak, useSaying } from '../lib/voice.ts'
 import { Band, Chips, Folds, ShowCard } from '../ui/bits.tsx'
 import { Icon } from '../ui/icons.tsx'
 import { useStored } from '../lib/store.ts'
 import { useRates } from '../lib/online.ts'
-import { shortDay } from '../lib/time.ts'
+import { fullDay, shortDay } from '../lib/time.ts'
 import { About } from './about.tsx'
 import { Food } from './food.tsx'
 
 const PAGES: { id: string; title: T; sub: T }[] = [
-  { id: 'phrases', title: ['Thai phrases', 'Rozmówki tajskie'], sub: ['Read aloud or show on screen', 'Do przeczytania lub pokazania'] },
+  { id: 'phrases', title: ['Thai phrases', 'Rozmówki tajskie'], sub: ['Listen, read aloud or show on screen', 'Do posłuchania, przeczytania lub pokazania'] },
   { id: 'food', title: ['Food and menus', 'Jedzenie i menu'], sub: ['Scan a menu, browse dishes, allergy cards', 'Skaner menu, lista dań, karty alergii'] },
   { id: 'money', title: ['Baht converter', 'Przelicznik batów'], sub: ['To złoty and euro', 'Na złote i euro'] },
   { id: 'checklist', title: ['Before you go', 'Przed wyjazdem'], sub: ['Documents, entry rules, packing', 'Dokumenty, wjazd, pakowanie'] },
   ...TOPICS.map((x) => ({ id: x.id, title: x.title, sub: [x.items.slice(0, 3).map((i) => i.h[0]).join(', '), x.items.slice(0, 3).map((i) => i.h[1]).join(', ')] as T })),
   { id: 'about', title: ['App and settings', 'Aplikacja i ustawienia'], sub: ['Install, offline status, sources', 'Instalacja, tryb offline, źródła'] },
+  { id: 'changes', title: ['What’s new', 'Co nowego'], sub: [`Version ${CHANGELOG[0].version}, ${fullDay(CHANGELOG[0].date, 'en')}`, `Wersja ${CHANGELOG[0].version}, ${fullDay(CHANGELOG[0].date, 'pl')}`] },
 ]
 
 export function Guide({ page, part, onLock }: { page?: string; part?: string; onLock: () => void }) {
@@ -40,31 +44,42 @@ export function Guide({ page, part, onLock }: { page?: string; part?: string; on
       {page === 'money' && <Money />}
       {page === 'checklist' && <Checklist />}
       {page === 'about' && <About onLock={onLock} />}
+      {page === 'changes' && <Changes />}
       {topic && <Folds items={topic.items} />}
     </>
   )
 }
 
+function Changes() {
+  const { t, p, lang } = useLang()
+  return <>{CHANGELOG.map((x) => (
+    <Band key={x.version} title={`${t('Version', 'Wersja')} ${x.version}`} action={<time class="quiet" dateTime={x.date}>{fullDay(x.date, lang)}</time>}>
+      <ul class="changes">{x.changes.map((c) => <li key={c[0]}>{p(c)}</li>)}</ul>
+    </Band>
+  ))}</>
+}
+
 function Phrases() {
   const { t, p, lang } = useLang()
-  const [voice, setVoice] = useStored<'f' | 'm'>('voice', 'f')
+  const [voice, setVoice] = useStored<Voice>('voice', 'f')
   const [show, setShow] = useState<Phrase>()
-  const [th, en, pl] = voice === 'f' ? ['ค่ะ', 'kha', 'kha'] : ['ครับ', 'khrap', 'khrap']
-  const ask = voice === 'f' ? 'คะ' : 'ครับ'
-  // Women use a different spelling and tone of the particle in questions.
-  const thai = (x: Phrase) => x.th.replace('{k}', x.m[0].endsWith('?') ? ask : th)
-  const say = (x: Phrase) => (lang === 'pl' ? x.pl.replace('{k}', pl) : x.en.replace('{k}', en))
+  const now = useSaying()
+  useEffect(() => hush, [])
+  const thai = (x: Phrase) => phraseThai(x, voice)
+  const say = (x: Phrase) => (lang === 'pl' ? x.pl : x.en).replace('{k}', voice === 'f' ? 'kha' : 'khrap')
+  const playing = (clip: string) => now?.clip === clip && !now.failed
   return (
     <>
-      <p class="lead">{t('End sentences with a polite word: women say kha, men say khrap. Tap a phrase to show it large.', 'Zdania kończy się grzecznościowym słowem: kobiety mówią kha, mężczyźni khrap. Dotknij zwrotu, żeby pokazać go w powiększeniu.')}</p>
+      <p class="lead">{t('End sentences with a polite word: women say kha, men say khrap. Tap a phrase to show it large, or the speaker to hear it.', 'Zdania kończy się grzecznościowym słowem: kobiety mówią kha, mężczyźni khrap. Dotknij zwrotu, żeby go powiększyć, albo głośnika, żeby go usłyszeć.')}</p>
       <div class="bar"><Chips label={t('Who is speaking', 'Kto mówi')} value={voice} onPick={setVoice} options={[{ id: 'f', name: t('Woman speaking', 'Mówi kobieta') }, { id: 'm', name: t('Man speaking', 'Mówi mężczyzna') }]} /></div>
       {PHRASES.map((g) => (
         <Band key={g.title[0]} title={p(g.title)}>
-          <ul class="phrases">{g.list.map((x) => <li key={x.th}><button type="button" onClick={() => setShow(x)}><span>{p(x.m)}</span><b>{say(x)}</b><span lang="th">{thai(x)}</span></button></li>)}</ul>
+          <ul class="phrases">{g.list.map((x) => <li key={x.th}><button type="button" onClick={() => setShow(x)}><span>{p(x.m)}</span><b>{say(x)}</b><span lang="th">{thai(x)}</span></button><button type="button" class="hear" aria-label={`${t('Listen', 'Posłuchaj')}: ${p(x.m)}`} aria-pressed={playing(phraseClip(x, voice))} onClick={() => void speak(phraseClip(x, voice))}><Icon name={playing(phraseClip(x, voice)) ? 'stop' : 'sound'} /></button></li>)}</ul>
         </Band>
       ))}
-      <Band title={t('Numbers', 'Liczby')}><ul class="numbers">{NUMBERS.map(([n, e, l]) => <li key={n}><b>{n}</b>{lang === 'pl' ? l : e}</li>)}</ul></Band>
-      {show && <ShowCard thai={thai(show)} onClose={() => setShow(undefined)}><p><b>{say(show)}</b><br />{p(show.m)}</p></ShowCard>}
+      <Band title={t('Numbers', 'Liczby')}><ul class="numbers">{NUMBERS.map(([n, e, l]) => <li key={n}><button type="button" aria-pressed={playing(numberClip(n))} onClick={() => void speak(numberClip(n))}><b>{n}</b><span>{lang === 'pl' ? l : e}</span><Icon name={playing(numberClip(n)) ? 'stop' : 'sound'} size={18} /></button></li>)}</ul></Band>
+      {now?.failed && <p class="pad" role="status">{t('Could not play the recording.', 'Nie udało się odtworzyć nagrania.')}</p>}
+      {show && <ShowCard thai={thai(show)} clip={phraseClip(show, voice)} onClose={() => setShow(undefined)}><p><b>{say(show)}</b><br />{p(show.m)}</p></ShowCard>}
     </>
   )
 }

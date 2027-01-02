@@ -18,7 +18,7 @@ export function StayActions({ stay }: { stay: Stay }) {
         {'share' in navigator ? <button class="btn" type="button" onClick={share}><Icon name="share" size={18} />{t('Share', 'Udostępnij')}</button> : <CopyButton text={`${stay.name}, ${stay.addr}`} label={t('Copy address', 'Kopiuj adres')} />}
       </div>
       {show && (
-        <ShowCard thai={`ช่วยพาไปที่นี่หน่อย\n${stay.th}\n${stay.addrTh.replace(' อ.', '\nอ.')}`} onClose={() => setShow(false)}>
+        <ShowCard thai={`ช่วยพาไปที่นี่หน่อย\n${stay.th}\n${stay.addrTh.replace(' อ.', '\nอ.')}`} clip={stay.audio && `stay/${stay.id}`} own={stay.audio} onClose={() => setShow(false)}>
           <p>{stay.name}<br />{stay.addr}</p>
           {stay.phone && <p><a href={`tel:${stay.phone}`}>{phone(stay.phone)}</a></p>}
           <p class="quiet">{t('The Thai text says: Please take me here.', 'Tajski tekst znaczy: Proszę mnie tu zawieźć.')}</p>

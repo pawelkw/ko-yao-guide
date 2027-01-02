@@ -8,7 +8,8 @@ import { clearScan, startScan, useScan, type Line } from '../lib/scan.ts'
 import { ALLERGENS, CATEGORIES, DISHES, HEAT, INGREDIENTS, type Allergen, type Category, type Dish, type Heat } from '../data/dishes.ts'
 import { DIET_CARDS } from '../data/guide.ts'
 import photos from '../data/dish-photos.json'
-import { Band, Chips, ShowCard, useAwake } from '../ui/bits.tsx'
+import { cardClip, dishClip, type Voice } from '../data/spoken.ts'
+import { Band, Chips, SayBar, ShowCard, useAwake } from '../ui/bits.tsx'
 import { Icon } from '../ui/icons.tsx'
 
 type Photo = { file: string; by: string; license: string; url: string }
@@ -116,7 +117,8 @@ function Browse() {
 function Detail({ dish, avoid, onClose, from }: { dish: Dish; avoid: Allergen[]; onClose: () => void; from?: Line }) {
   const { t, p, lang } = useLang()
   const ref = useRef<HTMLDialogElement>(null)
-  const [show, setShow] = useState<{ th: string; text: string }>()
+  const [show, setShow] = useState<{ th: string; text: string; clip: string }>()
+  const [voice] = useStored<Voice>('voice', 'f')
   useEffect(() => { ref.current?.showModal() }, [])
   const shots = PHOTOS[dish.id] ?? []
   const extra = from?.extra.filter((x) => x.has).map((x) => x.has!) ?? []
@@ -128,6 +130,7 @@ function Detail({ dish, avoid, onClose, from }: { dish: Dish; avoid: Allergen[];
       {shots.length > 0 && <div class={`shots n${shots.length}`} tabIndex={shots.length > 1 ? 0 : undefined}>{shots.map((s, i) => <figure key={s.file}><img src={`./food/${s.file}`} alt={shots.length > 1 ? `${dish.name}, ${t('photo', 'zdjęcie')} ${i + 1}` : dish.name} width={640} height={480} /><figcaption>{t('Photo', 'Zdjęcie')}: <a href={s.url} target="_blank" rel="noreferrer">{s.by}</a>, {s.license}</figcaption></figure>)}</div>}
       <div class="dish-body">
         <p class="dish-names"><span lang="th">{dish.th}</span>{lang === 'pl' && <span class="quiet">{t('Say', 'Czytaj')}: {dish.say}</span>}</p>
+        <SayBar clip={dishClip(dish.id)} />
         <p>{p(dish.text)}</p>
         {from && from.extra.length > 0 && <p><b>{t('On this menu with', 'W tym menu z dodatkiem')}:</b> {from.extra.map((x) => p(x.name)).join(', ')}</p>}
         <dl class="profile">
@@ -140,11 +143,11 @@ function Detail({ dish, avoid, onClose, from }: { dish: Dish; avoid: Allergen[];
         {group(t('May contain', 'Może zawierać'), dish.maybe, 'maybe')}
         <p class="quiet">{t('Typical recipe, not a guarantee. With an allergy, show the card and ask.', 'To typowy przepis, nie gwarancja. Przy alergii pokażcie kartę i zapytajcie.')} <a href="#/guide/food/cards">{t('All cards', 'Wszystkie karty')}</a></p>
         <div class="actions">
-          <button type="button" class="btn main" onClick={() => setShow({ th: dish.th, text: dish.name })}><Icon name="card" />{t('Show to the waiter', 'Pokaż obsłudze')}</button>
-          {cards.map((c) => <button key={c} type="button" class="btn" onClick={() => setShow({ th: DIET_CARDS[c].th, text: p(DIET_CARDS[c].title) })}>{p(DIET_CARDS[c].title)}</button>)}
+          <button type="button" class="btn main" onClick={() => setShow({ th: dish.th, text: dish.name, clip: dishClip(dish.id) })}><Icon name="card" />{t('Show to the waiter', 'Pokaż obsłudze')}</button>
+          {cards.map((c) => <button key={c} type="button" class="btn" onClick={() => setShow({ th: DIET_CARDS[c].th, text: p(DIET_CARDS[c].title), clip: cardClip(DIET_CARDS[c], voice) })}>{p(DIET_CARDS[c].title)}</button>)}
         </div>
       </div>
-      {show && <ShowCard thai={show.th} onClose={() => setShow(undefined)}><p>{show.text}</p></ShowCard>}
+      {show && <ShowCard thai={show.th} clip={show.clip} onClose={() => setShow(undefined)}><p>{show.text}</p></ShowCard>}
     </dialog>
   )
 }
@@ -154,13 +157,14 @@ const Meter = ({ n }: { n: number }) => <span class="meter" aria-hidden="true">{
 function Cards() {
   const { t, p } = useLang()
   const [show, setShow] = useState<(typeof DIET_CARDS)[number]>()
+  const [voice] = useStored<Voice>('voice', 'f')
   return (
     <>
       <h1 class="page-title">{t('Allergy cards', 'Karty alergii')}</h1>
       <p class="lead">{t('Tap a card and hand the phone to the staff.', 'Dotknij karty i podaj telefon obsłudze.')}</p>
       <Band><div class="actions first">{DIET_CARDS.map((c) => <button key={c.th} class="btn" type="button" onClick={() => setShow(c)}>{p(c.title)}</button>)}</div></Band>
       <p class="quiet pad">{t('Local “not spicy” can still sting. Fish sauce and shrimp paste are in most dishes.', 'Lokalne „nieostre” i tak potrafi piec. Sos rybny i pasta krewetkowa są w większości dań.')}</p>
-      {show && <ShowCard thai={show.th} onClose={() => setShow(undefined)}><p>{p(show.title)}</p></ShowCard>}
+      {show && <ShowCard thai={show.th} clip={cardClip(show, voice)} onClose={() => setShow(undefined)}><p>{p(show.title)}</p></ShowCard>}
     </>
   )
 }

@@ -94,10 +94,11 @@ export const PHRASES: PhraseGroup[] = [
   ] },
 ]
 
-export const NUMBERS: [string, string, string][] = [
-  ['1', 'nueng', 'nyng'], ['2', 'song', 'soong'], ['3', 'sam', 'saam'], ['4', 'see', 'sii'], ['5', 'ha', 'haa'],
-  ['6', 'hok', 'hok'], ['7', 'jet', 'dżet'], ['8', 'paet', 'peet'], ['9', 'kao', 'kał'], ['10', 'sip', 'sip'],
-  ['20', 'yee sip', 'jii sip'], ['50', 'ha sip', 'haa sip'], ['100', 'nueng roi', 'nyng rooj'], ['1000', 'nueng phan', 'nyng phan'],
+/** Digits, English reading, Polish reading, Thai. */
+export const NUMBERS: [string, string, string, string][] = [
+  ['1', 'nueng', 'nyng', 'หนึ่ง'], ['2', 'song', 'soong', 'สอง'], ['3', 'sam', 'saam', 'สาม'], ['4', 'see', 'sii', 'สี่'], ['5', 'ha', 'haa', 'ห้า'],
+  ['6', 'hok', 'hok', 'หก'], ['7', 'jet', 'dżet', 'เจ็ด'], ['8', 'paet', 'peet', 'แปด'], ['9', 'kao', 'kał', 'เก้า'], ['10', 'sip', 'sip', 'สิบ'],
+  ['20', 'yee sip', 'jii sip', 'ยี่สิบ'], ['50', 'ha sip', 'haa sip', 'ห้าสิบ'], ['100', 'nueng roi', 'nyng rooj', 'หนึ่งร้อย'], ['1000', 'nueng phan', 'nyng phan', 'หนึ่งพัน'],
 ]
 
 /** Cards avoid gendered pronouns so anyone can show them. */

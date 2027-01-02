@@ -2,7 +2,7 @@ import type { T } from './i18n.ts'
 import { setPlaces, type AreaId, type Place } from '../data/places.ts'
 
 export type Flight = { no: string; from: string; to: string; dep: string; arr: string; depTz: string; arrTz: string; terminal: string; note: T }
-export type Stay = { id: string; area: AreaId; name: string; th: string; addr: string; addrTh: string; lat: number; lon: number; phone: string; from: string; to: string; note: T }
+export type Stay = { id: string; area: AreaId; name: string; th: string; addr: string; addrTh: string; lat: number; lon: number; phone: string; from: string; to: string; note: T; /** Recording of the driver card, MP3 in base64. */ audio?: string }
 export type Transfer = { id: string; date: string; title: T; duration: T; price: T; times?: string[]; timesNote?: T; steps: T[] }
 export type TripDay = { date: string; area?: AreaId; /** Only on travel days. */ title?: T; note?: T; /** Suggested place names, never planned by default. */ rec?: string[] }
 export type Trip = { v: 1; start: string; end: string; arrival: string; baggageKg: number; flights: Flight[]; stays: Stay[]; transfers: Transfer[]; days: TripDay[]; places: Place[] }

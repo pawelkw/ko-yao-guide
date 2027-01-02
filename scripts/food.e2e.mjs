@@ -45,7 +45,7 @@ ok(await p.locator('.heat:not(.h0)').count() === 0 && await count() > 10, 'heat 
 await p.locator('.options button').nth(0).click(); ok(await p.locator('[data-id=pad-thai]').count() === 0 && await count() < DISHES.length, 'peanut dishes hidden'); ok(await p.locator('[data-id=panang] .warn.maybe').count() === 1, 'possible peanuts flagged, not hidden'); await shot('filters')
 await p.locator('.filters summary').click()
 await p.locator('[data-id=panang]').click(); await p.waitForTimeout(300); await shot('detail')
-await p.locator('.dish-page .actions .btn').nth(1).click(); ok(/ถั่วลิสง/.test(await p.locator('.show-thai').innerText()), 'peanut card opens from the dish'); await p.locator('.show-close').click(); await p.locator('.dish-page header .btn').click()
+await p.locator('.dish-page .actions:not(.say) .btn').nth(1).click(); ok(/ถั่วลิสง/.test(await p.locator('.show-thai').innerText()), 'peanut card opens from the dish'); await p.locator('.show-close').click(); await p.locator('.dish-page header .btn').click()
 await p.waitForSelector('dialog', { state: 'detached', timeout: 3000 }); ok(true, 'dish closes')
 
 await go('/guide/food/scan'); await shot('scan-start')

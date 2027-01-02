@@ -17,6 +17,11 @@ if (!existsSync(PASS)) {
 }
 const places = JSON.parse(readFileSync('private/places.json', 'utf8'))
 const trip = JSON.parse(readFileSync('private/trip.json', 'utf8'))
+for (const s of trip.stays) {
+  const f = `private/voice/${s.id}.mp3`
+  if (existsSync(f)) s.audio = readFileSync(f).toString('base64')
+  else console.warn(`No recording of the driver card for ${s.id}. Add it to private/say.json and run scripts/voice.py`)
+}
 const known = new Set(places.map((x) => x.name))
 if (new Set(places.map((x) => placeId(x.name))).size !== places.length) throw new Error('Two places share an id. It comes from the name, so change one of the names')
 const lost = trip.days.flatMap((d) => d.rec ?? []).filter((n) => !known.has(n))
